@@ -40,14 +40,14 @@ const STRATEGIES = {
     labelZh: '极省 Free',
     labelEn: 'Free First',
     primaryModel: 'opencode/deepseek-v4.1-flash-free',
-    chain: 'opencode/deepseek-v4.1-flash-free → opencode-go/deepseek-v4.1-flash → opencode-go/deepseek-v4-pro',
+    chain: 'opencode/deepseek-v4.1-flash-free → opencode/mimo-v2.6-flash-free → opencode-go/deepseek-v4.1-flash',
   },
   'deepseek-go': {
     id: 'deepseek-go',
     labelZh: '均衡 Go',
     labelEn: 'Go Fast',
     primaryModel: 'opencode-go/deepseek-v4.1-flash',
-    chain: 'opencode-go/deepseek-v4.1-flash → opencode-go/deepseek-v4-pro',
+    chain: 'opencode-go/deepseek-v4.1-flash → opencode-go/glm-5.3-flash → opencode/deepseek-v4.1-flash-free',
   },
   'deepseek-pro': {
     id: 'deepseek-pro',

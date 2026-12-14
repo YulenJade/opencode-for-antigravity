@@ -19,12 +19,13 @@ const STATE_PATH = join(PLUGIN_ROOT, '.state.json');
 const STRATEGY_LADDERS = {
   'deepseek-free': [
     'opencode/deepseek-v4.1-flash-free',
+    'opencode/mimo-v2.6-flash-free',
     'opencode-go/deepseek-v4.1-flash',
-    'opencode-go/deepseek-v4-pro',
   ],
   'deepseek-go': [
     'opencode-go/deepseek-v4.1-flash',
-    'opencode-go/deepseek-v4-pro',
+    'opencode-go/glm-5.3-flash',
+    'opencode/deepseek-v4.1-flash-free',
   ],
   'deepseek-pro': ['opencode-go/deepseek-v4-pro'],
 };
@@ -115,7 +116,7 @@ function parseArgs(argv) {
     title: '',
     worktree: '',
     archived: false,
-    stallSec: 90,
+    stallSec: 150,
     maxSec: 600,
     noFallback: false,
     dryRun: false,
@@ -133,7 +134,7 @@ function parseArgs(argv) {
     } else if (a === '--archived') {
       opts.archived = true;
     } else if (a === '--stall-sec' && argv[i + 1]) {
-      opts.stallSec = Math.max(15, parseInt(argv[++i], 10) || 90);
+      opts.stallSec = Math.max(15, parseInt(argv[++i], 10) || 150);
     } else if (a === '--max-sec' && argv[i + 1]) {
       opts.maxSec = Math.max(30, parseInt(argv[++i], 10) || 600);
     } else if (a === '--no-fallback') {
