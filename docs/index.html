@@ -32,7 +32,7 @@
     "name": "OpenCode for Antigravity",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Windows, Linux",
-    "softwareVersion": "1.7.1",
+    "softwareVersion": "1.7.2",
     "license": "https://opensource.org/licenses/MIT",
     "url": "https://yulenjade.github.io/opencode-for-antigravity/",
     "codeRepository": "https://github.com/YulenJade/opencode-for-antigravity",
@@ -53,7 +53,7 @@
       --bg: #f6f7f9;
       --surface: #ffffff;
       --surface-muted: #eef0f4;
-      --nav-bg: rgba(246, 247, 249, 0.84);
+      --nav-bg: rgba(10, 11, 14, 0.78);
       --ink: #0f1115;
       --ink-2: #4b5262;
       --ink-3: #767f91;
@@ -64,8 +64,7 @@
       --ok: #12804a;
       --btn-bg: #0f1115;
       --btn-fg: #ffffff;
-      --shadow-frame: 0 24px 60px rgba(15, 17, 21, 0.1), 0 2px 8px rgba(15, 17, 21, 0.05);
-      --max-w: 1120px;
+      --max-w: 1140px;
       --pad-x: clamp(20px, 4vw, 48px);
       --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -77,7 +76,6 @@
         --bg: #0b0c0f;
         --surface: #13151a;
         --surface-muted: #1b1e25;
-        --nav-bg: rgba(11, 12, 15, 0.84);
         --ink: #f3f5f8;
         --ink-2: #a5adbd;
         --ink-3: #727b8e;
@@ -88,7 +86,6 @@
         --ok: #34d399;
         --btn-bg: #f3f5f8;
         --btn-fg: #0b0c0f;
-        --shadow-frame: 0 28px 70px rgba(0, 0, 0, 0.55);
       }
     }
 
@@ -102,12 +99,12 @@
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
+      overflow-x: hidden;
     }
 
     ::selection { background: var(--accent-soft); color: var(--ink); }
     .tabular { font-variant-numeric: tabular-nums; }
 
-    /* Equal Left & Right Content Edges */
     .container {
       width: 100%;
       max-width: var(--max-w);
@@ -116,15 +113,16 @@
       padding-right: var(--pad-x);
     }
 
-    /* Sticky Top Navigation */
+    /* Sticky Dark Optical Nav (Matches Hero Seamlessly) */
     .site-nav {
       position: sticky;
       top: 0;
       z-index: 40;
       background: var(--nav-bg);
-      -webkit-backdrop-filter: blur(16px);
-      backdrop-filter: blur(16px);
-      border-bottom: 1px solid var(--line);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      backdrop-filter: saturate(180%) blur(18px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      color: #f3f5f8;
     }
     .nav-inner {
       display: flex;
@@ -138,7 +136,7 @@
       align-items: center;
       gap: 10px;
       text-decoration: none;
-      color: var(--ink);
+      color: #f3f5f8;
       font-weight: 650;
       font-size: 15px;
       letter-spacing: -0.02em;
@@ -147,8 +145,8 @@
       width: 24px;
       height: 24px;
       border-radius: 6px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
       display: grid;
       place-items: center;
     }
@@ -159,7 +157,7 @@
     }
     .nav-link {
       position: relative;
-      color: var(--ink-2);
+      color: rgba(243, 245, 248, 0.72);
       text-decoration: none;
       font-size: 14px;
       font-weight: 500;
@@ -177,74 +175,93 @@
       transform-origin: left;
       transition: transform 0.22s var(--ease);
     }
-    .nav-link:hover { color: var(--ink); }
+    .nav-link:hover { color: #ffffff; }
     .nav-link:hover::after { transform: scaleX(1); }
 
     .lang-btn {
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      color: var(--ink);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f3f5f8;
       font-family: inherit;
       font-size: 12.5px;
       font-weight: 600;
       padding: 6px 12px;
       border-radius: 999px;
       cursor: pointer;
-      transition: transform 0.15s var(--ease), border-color 0.15s ease;
+      transition: transform 0.15s var(--ease), background 0.15s ease;
     }
-    .lang-btn:hover { border-color: var(--ink-3); }
+    .lang-btn:hover { background: rgba(255, 255, 255, 0.14); }
     .lang-btn:active { transform: scale(0.96); }
 
     @media (max-width: 680px) {
       .nav-link.hide-sm { display: none; }
     }
 
-    /* Section Rhythm: One Section Per Screen */
-    .section {
-      padding: clamp(56px, 8vw, 96px) 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .section:last-of-type { border-bottom: none; }
-
-    /* Hero Section */
+    /* Full-Screen Dynamic Obsidian Hero with Real-Time Optical Prism Canvas */
     .hero {
-      padding: clamp(44px, 6vw, 72px) 0 clamp(56px, 7vw, 88px);
-      border-bottom: 1px solid var(--line);
+      position: relative;
+      min-height: calc(100vh - 61px);
+      display: flex;
+      align-items: center;
+      padding: clamp(44px, 6vw, 72px) 0;
+      background: #090a0d;
+      color: #f4f6fa;
+      overflow: hidden;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    #heroCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .hero-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(80% 70% at 25% 50%, rgba(9, 10, 13, 0.2) 0%, rgba(9, 10, 13, 0.78) 100%);
     }
     .hero-grid {
+      position: relative;
+      z-index: 2;
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
       gap: clamp(28px, 4vw, 56px);
       align-items: center;
     }
-    @media (max-width: 900px) {
+    @media (max-width: 920px) {
+      .hero { min-height: auto; padding: 56px 0 64px; }
       .hero-grid { grid-template-columns: 1fr; }
     }
 
     [data-enter] {
       opacity: 0;
-      transform: translateY(14px);
-      animation: heroEnter 0.65s var(--ease) forwards;
+      transform: translateY(16px);
+      animation: heroEnter 0.72s var(--ease) forwards;
     }
-    [data-enter="2"] { animation-delay: 0.08s; }
-    [data-enter="3"] { animation-delay: 0.16s; }
+    [data-enter="2"] { animation-delay: 0.09s; }
+    [data-enter="3"] { animation-delay: 0.18s; }
     @keyframes heroEnter {
       to { opacity: 1; transform: translateY(0); }
     }
 
     .hero h1 {
-      font-size: clamp(32px, 4.4vw, 52px);
+      font-size: clamp(34px, 4.4vw, 54px);
       font-weight: 720;
       line-height: 1.08;
       letter-spacing: -0.035em;
       text-wrap: balance;
+      color: #ffffff;
     }
     .hero-copy {
       margin-top: 18px;
       max-width: 54ch;
       font-size: 16.5px;
       line-height: 1.65;
-      color: var(--ink-2);
+      color: rgba(244, 246, 250, 0.74);
     }
     .hero-actions {
       display: flex;
@@ -256,36 +273,35 @@
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 11px 20px;
+      padding: 11px 22px;
       border-radius: 999px;
       font-size: 14px;
       font-weight: 600;
       text-decoration: none;
       cursor: pointer;
       border: 1px solid transparent;
-      transition: transform 0.16s var(--ease), opacity 0.16s ease, border-color 0.16s ease;
+      transition: transform 0.16s var(--ease), opacity 0.16s ease, background 0.16s ease;
     }
     .btn:hover { transform: translateY(-1px); }
     .btn:active { transform: translateY(0) scale(0.98); }
-    .btn.primary { background: var(--btn-bg); color: var(--btn-fg); }
-    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+    .hero .btn.primary { background: #ffffff; color: #090a0d; }
+    .hero .btn.secondary { background: rgba(255, 255, 255, 0.08); color: #ffffff; border-color: rgba(255, 255, 255, 0.18); }
 
     .hero-meta {
-      margin-top: 22px;
+      margin-top: 24px;
       display: flex;
       flex-wrap: wrap;
-      gap: 14px;
+      gap: 16px;
       font-size: 13px;
-      color: var(--ink-3);
+      color: rgba(244, 246, 250, 0.54);
     }
-    .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
 
-    /* Architectural Window Showcase (Zero Caption Under Image) */
+    /* Dark Architectural Showcase Frame (Blends Cleanly With Demo Edge) */
     .window-frame {
-      background: var(--surface);
-      border: 1px solid var(--line-strong);
+      background: #14161b;
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 16px;
-      box-shadow: var(--shadow-frame);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       overflow: hidden;
     }
     .window-bar {
@@ -293,36 +309,42 @@
       align-items: center;
       gap: 7px;
       padding: 11px 14px;
-      border-bottom: 1px solid var(--line);
-      background: var(--surface-muted);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: #191c22;
     }
     .win-dot {
       width: 10px;
       height: 10px;
       border-radius: 50%;
-      background: var(--line-strong);
+      background: rgba(255, 255, 255, 0.22);
     }
     .win-title {
       margin-left: 6px;
       font-family: var(--font-mono);
       font-size: 11.5px;
-      color: var(--ink-3);
+      color: rgba(244, 246, 250, 0.52);
     }
     .window-body {
-      background: var(--surface);
+      background: #14161b;
       overflow: hidden;
     }
     .window-body img {
       display: block;
       width: 100%;
       height: auto;
-      transition: transform 0.4s var(--ease);
+      transition: transform 0.45s var(--ease);
     }
     .window-frame:hover .window-body img {
-      transform: scale(1.02);
+      transform: scale(1.018);
     }
 
-    /* Section Headings */
+    /* Standard Content Sections */
+    .section {
+      padding: clamp(64px, 8.5vw, 108px) 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .section:last-of-type { border-bottom: none; }
+
     .sec-head {
       display: flex;
       align-items: flex-end;
@@ -372,7 +394,7 @@
       gap: 10px;
       align-items: stretch;
     }
-    @media (max-width: 640px) {
+    @media (max-width: 680px) {
       .flow-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     .flow-node {
@@ -397,6 +419,7 @@
       font-weight: 650;
       color: var(--ink);
       margin-top: 8px;
+      white-space: nowrap;
     }
     .flow-node-sub {
       font-size: 11.5px;
@@ -453,11 +476,7 @@
       font-size: 13.5px;
       color: var(--ink-2);
     }
-    .scope-list li {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
+    .scope-list li { display: flex; align-items: center; gap: 8px; }
     .scope-dot {
       width: 6px;
       height: 6px;
@@ -466,6 +485,30 @@
       flex-shrink: 0;
     }
     .scope-dot.off { background: var(--line-strong); }
+
+    /* B11 Mandatory Word-by-Word Tagline Reveal Section */
+    .reveal-section {
+      padding: clamp(76px, 10vw, 130px) 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .reveal-text {
+      max-width: 760px;
+      font-size: clamp(26px, 3.8vw, 44px);
+      font-weight: 680;
+      line-height: 1.24;
+      letter-spacing: -0.03em;
+    }
+    .reveal-word {
+      display: inline-block;
+      color: var(--ink);
+      opacity: 0.25;
+      transform: translateY(4px);
+      transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
+    }
+    .reveal-word.lit {
+      opacity: 1;
+      transform: translateY(0);
+    }
 
     /* Install & Quickstart Section */
     .install-tabs {
@@ -533,14 +576,11 @@
     @media (max-width: 720px) {
       .steps-row { grid-template-columns: 1fr; }
     }
-    .step-item {
-      border-top: 1px solid var(--line);
-      padding-top: 14px;
-    }
+    .step-item { border-top: 1px solid var(--line); padding-top: 14px; }
     .step-title { font-size: 14px; font-weight: 650; margin-bottom: 4px; }
     .step-desc { font-size: 13.5px; color: var(--ink-2); }
 
-    /* Capabilities List (Hairline Editorial Grid, Not Cookie-Cutter Nested Cards) */
+    /* Capabilities Editorial Hairline Grid */
     .cap-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -561,36 +601,14 @@
       background: var(--bg);
       transform: translateY(-2px);
     }
-    .cap-head {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-    .cap-ico {
-      color: var(--accent);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .cap-cell h3 {
-      font-size: 15.5px;
-      font-weight: 650;
-      letter-spacing: -0.01em;
-    }
-    .cap-cell p {
-      font-size: 14px;
-      color: var(--ink-2);
-      max-width: 56ch;
-    }
+    .cap-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .cap-ico { color: var(--accent); display: inline-flex; align-items: center; justify-content: center; }
+    .cap-cell h3 { font-size: 15.5px; font-weight: 650; letter-spacing: -0.01em; }
+    .cap-cell p { font-size: 14px; color: var(--ink-2); max-width: 56ch; }
 
     /* FAQ Accordion */
-    .faq-list {
-      border-top: 1px solid var(--line);
-    }
-    .faq-item {
-      border-bottom: 1px solid var(--line);
-    }
+    .faq-list { border-top: 1px solid var(--line); }
+    .faq-item { border-bottom: 1px solid var(--line); }
     .faq-q {
       width: 100%;
       display: flex;
@@ -607,11 +625,7 @@
       text-align: left;
       cursor: pointer;
     }
-    .faq-plus {
-      font-size: 18px;
-      color: var(--ink-3);
-      transition: transform 0.2s var(--ease);
-    }
+    .faq-plus { font-size: 18px; color: var(--ink-3); transition: transform 0.2s var(--ease); }
     .faq-item.open .faq-plus { transform: rotate(45deg); }
     .faq-a {
       display: none;
@@ -636,19 +650,13 @@
       flex-wrap: wrap;
       gap: 12px;
     }
-    .foot-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 18px;
-    }
-    footer a {
-      color: var(--ink-2);
-      text-decoration: none;
-    }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
+    footer a { color: var(--ink-2); text-decoration: none; }
     footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 
     @media (prefers-reduced-motion: reduce) {
       [data-enter] { opacity: 1; transform: none; animation: none; }
+      .reveal-word { opacity: 1; transform: none; transition: none; }
       * { transition-duration: 0.01ms !important; }
     }
   </style>
@@ -676,8 +684,10 @@
   </nav>
 
   <main>
-    <!-- Screen 1: Hero -->
+    <!-- Screen 1: Full-Viewport Dynamic Optical Prism Hero -->
     <section class="hero">
+      <canvas id="heroCanvas" aria-hidden="true"></canvas>
+      <div class="hero-vignette" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div>
           <h1 data-enter="1" data-i18n="heroTitle"></h1>
@@ -687,7 +697,7 @@
             <a class="btn secondary" href="https://github.com/YulenJade/opencode-for-antigravity" target="_blank" rel="noopener noreferrer" data-i18n="ctaGithub"></a>
           </div>
           <div class="hero-meta tabular" data-enter="3">
-            <span translate="no">v1.7.1 · MIT</span>
+            <span translate="no">v1.7.2 · MIT</span>
             <span>macOS · Windows · Linux</span>
             <span data-i18n="heroNote"></span>
           </div>
@@ -757,6 +767,13 @@
             <ul id="scopeList" class="scope-list"></ul>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Mandatory B11 Tagline Reveal Section -->
+    <section id="taglineReveal" class="reveal-section">
+      <div class="container">
+        <div id="revealText" class="reveal-text" aria-live="polite"></div>
       </div>
     </section>
 
@@ -898,7 +915,7 @@
         navInstall: '安装',
         navFeatures: '功能',
         heroTitle: '让 Antigravity 专注统筹，把重活自动交给本地 OpenCode',
-        heroDesc: '面向 Google Antigravity 的开源调度插件。自动将写代码、重构与重度分析委派给本地 OpenCode CLI（DeepSeek 优先），配合零依赖实时控制台、卡住自动降级看门狗与一键自更新，大幅节省你的对话额度。',
+        heroDesc: '面向 Google Antigravity 的开源调度插件。自动将写代码、重构与重度分析委派给本地 OpenCode CLI（DeepSeek 优先），配合零依赖实时控制台、看门狗降级与一键自更新，大幅节省你的对话额度。',
         ctaInstall: '一键安装',
         ctaGithub: '在 GitHub 查看',
         ctaReleases: '发行说明',
@@ -906,18 +923,18 @@
         archTitle: '闭环架构与委派粒度',
         archDesc: '点击下方任意节点查看调度链路，或在右侧切换 3 级委派范围。',
         n1t: 'Antigravity 总控',
-        n1s: '读取 AGENTS.local.md',
-        n2t: '90s 看门狗',
-        n2s: '超时与限流自动切换',
+        n1s: '读取本地规则',
+        n2t: '智能看门狗',
+        n2s: '超时限流自动切',
         n3t: 'OpenCode CLI',
-        n3s: 'Free / Go / 第三方 API',
+        n3s: 'Free / Go / 第三方',
         n4t: '实时侧边栏',
-        n4s: 'node:sqlite 只读同步',
+        n4s: 'node:sqlite 同步',
         flowDetails: {
           ag: ['1. Antigravity 轻量化总控', '每次派发前实时读取本地 AGENTS.local.md，确认自动开关、委派范围与首选模型，只保留最精简的上下文进行规划与验收。'],
-          wd: ['2. 90 秒看门狗自动兜底', 'run-opencode.mjs 同时监听标准输出与 opencode.db 活动时间戳；遇限流报错或 90 秒无进展时自动终止并升级到梯队下一模型重试。'],
+          wd: ['2. 智能看门狗自动兜底（绝不乱升 Pro）', 'run-opencode.mjs 同时监听标准输出与 opencode.db-wal 写入时间戳；遇限流报错或长时间卡死自动终止并切换到下一轻量模型重试。'],
           oc: ['3. 本地 OpenCode 多模型执行', '固定在当前 Antigravity 工作区目录执行，支持免费 DeepSeek、OpenCode Go、自有第三方 API，以及并发 git worktree 省流版 Swarm。'],
-          ui: ['4. 纯净光学玻璃侧边栏控制台', '通过 Node.js 内置 node:sqlite 零依赖同步当前工作区会话与工具步骤，并提供环形饼图、帐号一键登录与 GitHub 一键更新。'],
+          ui: ['4. 纯净光学玻璃侧边栏控制台', '通过 Node.js 内置 node:sqlite 零依赖同步当前工作区会话与工具步骤，并提供环形饼图、账号一键登录与 GitHub 一键更新。'],
         },
         scopePanelTitle: '3 级委派范围预览',
         scopePanelDesc: '随时在侧边栏切换，即刻写入本地规则文件且零 Git 污染。',
@@ -944,6 +961,10 @@
             [false, '仅反重力专属工具与一句话短确认留在本端'],
           ],
         },
+        revealTokens: [
+          '省下宝贵的旗舰对话额度，', ' ', '让规划归 ', 'Antigravity，', ' ',
+          '让繁重的读写与编码', '自动交给本地 ', 'OpenCode。',
+        ],
         installTitle: '一条命令装好，开箱即用',
         installDesc: '支持 macOS、Windows 与 Linux，安装后可在侧边栏直接检查版本并一键更新。',
         copy: '复制命令',
@@ -957,7 +978,7 @@
         featTitle: '为省额度与工程效率而打磨',
         featDesc: '从底层模型调度到侧边栏每一像素的交互，全部围绕低开销与高可靠性设计。',
         f1t: 'DeepSeek 优先省额度梯队',
-        f1d: '内置 Free → OpenCode Go → Pro 降级链，也可自动扫描本机 opencode models 指定任意第三方 API（DeepSeek、OpenRouter、Ollama 等）。',
+        f1d: '优先免费与轻量 Go Flash 模型（绝不自动升 Pro），也可自动扫描本机 opencode models 指定任意第三方 API（DeepSeek、OpenRouter、Ollama 等）。',
         f2t: '工作区隔离的并行调度',
         f2d: '按当前 Antigravity 工作区过滤会话并同步左侧栏对话名；支持多路 OpenCode 并发运行，并以并行切换标签实时查看。',
         f3t: '模型占比环形图与分区明细',
@@ -972,7 +993,7 @@
         q1: '它具体是如何帮我节省 Antigravity 额度的？',
         a1: 'Antigravity 只保留精简的统筹与验收上下文，把需要反复读文件、改代码和排错的耗时步骤交给本地 OpenCode（默认优先零成本 Free 模型或你的 OpenCode Go 会员额度）。',
         q2: '如果免费模型卡住或限流了怎么办？',
-        a2: '内置 90 秒看门狗会自动检测长时间无进展或 429 限流报错，自动终止卡死进程并切换到你配置好的下一档模型重跑，无需人工介入。',
+        a2: '内置看门狗（run-opencode.mjs）同时监控输出与本地数据库写入，遇到长时间卡顿或 429 限流会自动终止卡死进程并切换到梯队下一个轻量模型重跑（绝不乱升昂贵的 Pro）。',
         q3: '可以接入自己的第三方 API 中转站吗？',
         a3: '可以。在 OpenCode 中配置任意第三方 API 后，点击面板右上角刷新按钮，即可在「指定首选模型」的「自有 API」分组中直接选用并统计费用。',
         q4: '如何更新到最新版本？',
@@ -985,7 +1006,7 @@
         navInstall: 'Install',
         navFeatures: 'Features',
         heroTitle: 'Keep Antigravity light. Delegate heavy execution to local OpenCode.',
-        heroDesc: 'An open-source Google Antigravity plugin that routes coding, refactoring, and heavy analysis to your local OpenCode CLI (DeepSeek-first) — with a zero-dependency live side-pane console, 90s stall watchdog, and one-click updates.',
+        heroDesc: 'An open-source Google Antigravity plugin that routes coding, refactoring, and heavy analysis to your local OpenCode CLI (DeepSeek-first) — with a zero-dependency live side-pane console, stall watchdog, and one-click updates.',
         ctaInstall: 'Install Now',
         ctaGithub: 'View on GitHub',
         ctaReleases: 'Releases',
@@ -993,16 +1014,16 @@
         archTitle: 'Orchestration Loop & Scope Control',
         archDesc: 'Click any stage below to inspect the pipeline, or preview the 3-level delegation scopes.',
         n1t: 'Antigravity',
-        n1s: 'Reads AGENTS.local.md',
-        n2t: '90s Watchdog',
-        n2s: 'Auto-escalates on stall',
+        n1s: 'Reads local rules',
+        n2t: 'Watchdog',
+        n2s: 'Auto-fallback runner',
         n3t: 'OpenCode CLI',
-        n3s: 'Free / Go / Custom API',
+        n3s: 'Free / Go / Custom',
         n4t: 'Live Side Pane',
-        n4s: 'node:sqlite read-only',
+        n4s: 'node:sqlite sync',
         flowDetails: {
           ag: ['1. Lightweight Antigravity Orchestrator', 'Reads local AGENTS.local.md before each dispatch to honor your live toggle, scope, and model preference while keeping Antigravity context slim.'],
-          wd: ['2. 90-Second Stall & Rate-Limit Watchdog', 'run-opencode.mjs monitors both stdout and opencode.db WAL timestamps, automatically terminating hung runs and escalating to the next model in your ladder.'],
+          wd: ['2. Smart Stall & Rate-Limit Watchdog', 'run-opencode.mjs monitors both stdout and opencode.db-wal timestamps, killing hung runs and escalating to the next Flash/Free fallback (never auto-burning Pro).'],
           oc: ['3. Local OpenCode Multi-Model Worker', 'Executes strictly inside the active Antigravity workspace with support for free DeepSeek, OpenCode Go, third-party APIs, and parallel git worktrees.'],
           ui: ['4. Optical-Glass Side-Pane Console', 'Uses Node.js built-in node:sqlite to stream workspace-scoped tool steps, interactive donut analytics, quick login, and one-click GitHub self-updates.'],
         },
@@ -1031,6 +1052,10 @@
             [false, 'Only native Antigravity tools & quick confirmations stay local'],
           ],
         },
+        revealTokens: [
+          'Save', 'your', 'flagship', 'quota.', 'Let', 'Antigravity', 'orchestrate,',
+          'while', 'local', 'OpenCode', 'executes', 'every', 'heavy', 'step.',
+        ],
         installTitle: 'Install in One Command',
         installDesc: 'Built for macOS, Windows, and Linux with in-pane version checks and updates.',
         copy: 'Copy',
@@ -1044,7 +1069,7 @@
         featTitle: 'Engineered for Quota Efficiency',
         featDesc: 'Every layer from model escalation to side-pane rendering is built for low overhead.',
         f1t: 'DeepSeek-First Quota Ladder',
-        f1d: 'Starts on free models before stepping into OpenCode Go, or pick any custom third-party API (DeepSeek, OpenRouter, Ollama) auto-discovered via opencode models.',
+        f1d: 'Stays on Free & Flash models (never auto-escalates to expensive Pro), or pick any custom third-party API auto-discovered via opencode models.',
         f2t: 'Workspace-Scoped Parallel Sync',
         f2d: 'Filters sessions strictly to your active Antigravity workspace, syncs sidebar conversation titles, and lets you switch across concurrent workers.',
         f3t: 'Model Usage Donut & Tier Groups',
@@ -1059,7 +1084,7 @@
         q1: 'How does it save Google Antigravity quota?',
         a1: 'Antigravity stays slim as an orchestrator and reviewer while delegating multi-file reads, code generation, and debugging to local OpenCode CLI.',
         q2: 'What happens if a free model hangs or hits rate limits?',
-        a2: 'The 90s watchdog (run-opencode.mjs) detects silence or 429/quota errors, kills the stalled process, and retries with the next fallback model automatically.',
+        a2: 'The watchdog (run-opencode.mjs) monitors stdout and database activity, kills hung runs, and retries with the next Flash/Free model automatically.',
         q3: 'Can I use third-party API providers?',
         a3: 'Yes. Add any provider in OpenCode, click Refresh in the side pane, and select it under the Custom API group in Preferred Model.',
         q4: 'How do I update the plugin?',
@@ -1077,6 +1102,7 @@
     let activeFlow = 'ag';
     let activeScope = 'standard';
     let activeOs = 'unix';
+    let revealObserver = null;
 
     function renderFlow() {
       const [title, body] = COPY[lang].flowDetails[activeFlow];
@@ -1106,6 +1132,47 @@
       });
     }
 
+    function setupTaglineReveal() {
+      const container = document.getElementById('revealText');
+      const tokens = COPY[lang].revealTokens;
+      container.innerHTML = '';
+      if (revealObserver) revealObserver.disconnect();
+
+      const wordEls = [];
+      tokens.forEach((tok) => {
+        if (tok === ' ') {
+          container.appendChild(document.createTextNode(' '));
+          return;
+        }
+        const span = document.createElement('span');
+        span.className = 'reveal-word';
+        span.textContent = tok;
+        container.appendChild(span);
+        if (lang === 'en') container.appendChild(document.createTextNode(' '));
+        wordEls.push(span);
+      });
+
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduceMotion) {
+        wordEls.forEach((w) => w.classList.add('lit'));
+        return;
+      }
+
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            wordEls.forEach((el, idx) => {
+              setTimeout(() => el.classList.add('lit'), idx * 90);
+            });
+            revealObserver.disconnect();
+          });
+        },
+        { threshold: 0.35 }
+      );
+      revealObserver.observe(container);
+    }
+
     function renderAll() {
       const d = COPY[lang];
       document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -1116,6 +1183,7 @@
       });
       renderFlow();
       renderScope();
+      setupTaglineReveal();
     }
 
     document.getElementById('langToggle').addEventListener('click', () => {
@@ -1160,6 +1228,88 @@
         btn.closest('.faq-item').classList.toggle('open');
       });
     });
+
+    /* Real-Time Optical Prism & Warm-Amber Refraction Canvas (Hero Background) */
+    (function initHeroCanvas() {
+      const canvas = document.getElementById('heroCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      let w = 0, h = 0, dpr = 1;
+      let mx = 0.65, my = 0.45, tx = 0.65, ty = 0.45;
+      let t = 0;
+
+      function resize() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = rect.width;
+        h = rect.height;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resize);
+      canvas.parentElement.addEventListener('pointermove', (e) => {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        tx = (e.clientX - rect.left) / Math.max(1, rect.width);
+        ty = (e.clientY - rect.top) / Math.max(1, rect.height);
+      }, { passive: true });
+
+      function draw() {
+        mx += (tx - mx) * 0.04;
+        my += (ty - my) * 0.04;
+        t += 0.008;
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Warm amber directional glow (right-of-center architectural prism source)
+        const cx = w * (0.64 + (mx - 0.5) * 0.08);
+        const cy = h * (0.48 + (my - 0.5) * 0.08);
+
+        const g1 = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(w, h) * 0.55);
+        g1.addColorStop(0, 'rgba(245, 166, 66, 0.24)');
+        g1.addColorStop(0.35, 'rgba(217, 119, 6, 0.09)');
+        g1.addColorStop(1, 'rgba(9, 10, 13, 0)');
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle cool optical glass rim counter-light
+        const g2 = ctx.createRadialGradient(w * 0.85, h * 0.2, 10, w * 0.85, h * 0.2, Math.max(w, h) * 0.45);
+        g2.addColorStop(0, 'rgba(147, 197, 253, 0.14)');
+        g2.addColorStop(0.5, 'rgba(96, 165, 250, 0.04)');
+        g2.addColorStop(1, 'rgba(9, 10, 13, 0)');
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, w, h);
+
+        // Refracted architectural light beams
+        ctx.save();
+        for (let i = -3; i <= 3; i++) {
+          const angle = -0.34 + i * 0.055 + Math.sin(t + i * 0.6) * 0.015;
+          const len = Math.max(w, h) * 0.9;
+          const x2 = cx + Math.cos(angle) * len;
+          const y2 = cy + Math.sin(angle) * len;
+          const grad = ctx.createLinearGradient(cx, cy, x2, y2);
+          grad.addColorStop(0, i === 0 ? 'rgba(255, 214, 153, 0.22)' : 'rgba(255, 255, 255, 0.07)');
+          grad.addColorStop(0.6, 'rgba(255, 255, 255, 0.02)');
+          grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = i === 0 ? 2.2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(cx - Math.cos(angle) * 140, cy - Math.sin(angle) * 140);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        if (!reduceMotion) requestAnimationFrame(draw);
+      }
+
+      resize();
+      draw();
+    })();
 
     renderAll();
   </script>
