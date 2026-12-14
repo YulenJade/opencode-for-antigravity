@@ -106,6 +106,8 @@ opencode/
 ├── skills/
 │   └── opencode-worker/
 │       └── SKILL.md                   # Delegation workflow, model ladder & worktree parallelism
+├── scripts/
+│   └── run-opencode.mjs               # 90s stall & rate-limit watchdog with auto-escalation
 └── sidecars/
     └── opencode_usage/
         ├── sidecar.json               # Side-pane UI registration
@@ -113,6 +115,21 @@ opencode/
         ├── main.mjs                   # Backend APIs (/api/settings, /api/auth, /api/models, /api/live, /api/stats, /logo.png)
         └── index.html                 # Apple Liquid Glass bilingual console UI
 ```
+
+---
+
+## Third-Party API & Custom Providers / 接入第三方 API 与自定义模型
+
+Besides OpenCode's built-in Free and OpenCode Go models, you can connect **any third-party API** (DeepSeek API, OpenAI, Anthropic, OpenRouter, SiliconFlow, OneAPI/NewAPI relays, or local Ollama) in OpenCode and use it directly inside Antigravity:
+
+除了 OpenCode 自带的免费模型和 Go 会员模型外，你还可以给 OpenCode 接入**任意第三方 API**（DeepSeek 官方 API、OpenRouter、硅基流动、OneAPI/NewAPI 中转站、本地 Ollama 等），并在本插件中直接调用：
+
+1. **Connect in OpenCode / 在 OpenCode 中添加 API**  
+   Click **登录 / 切换 (Sign In / Switch)** in the side pane (or run `opencode auth login` in terminal), or configure a custom OpenAI-compatible provider in `~/.config/opencode/opencode.json`.
+2. **Refresh & Select / 刷新并选用**  
+   Click the **↻** refresh icon in the **OpenCode 控制台** header → pick your third-party model under the **自有 API / Custom API** group in **指定首选模型 (Preferred Model)**.
+3. **Auto-Delegation & Watchdog / 自动委派与兜底**  
+   The plugin syncs your selected API model to `rules/AGENTS.local.md`, runs it first via `scripts/run-opencode.mjs`, automatically escalates along your fallback ladder if rate-limited/stalled, and tracks its tokens & cost in the **API** tier breakdown.
 
 ---
 
