@@ -1626,6 +1626,7 @@
       range: '7d',
       liveSync: true,
       workspaceUris: [],
+      convTitle: '',
       selectedSessionId: '',
       selectingSession: false,
       lastSessionsSig: '',
@@ -2033,7 +2034,8 @@
 
       const wsTag = $('liveWorkspaceTag');
       const wsNames = Array.isArray(data?.workspaceNames) ? data.workspaceNames : [];
-      wsTag.textContent = wsNames.length ? ` · ${wsNames.join(', ')}` : '';
+      const headerLabel = state.convTitle || wsNames.join(', ');
+      wsTag.textContent = headerLabel ? ` · ${headerLabel}` : '';
 
       if (!data?.available) {
         if (!state.selectingSession && state.lastSessionsSig !== '__nodb__') {
@@ -2532,6 +2534,7 @@
         const params = new URLSearchParams();
         if (state.selectedSessionId) params.set('sessionId', state.selectedSessionId);
         if (state.workspaceUris.length) params.set('workspaces', JSON.stringify(state.workspaceUris));
+        if (state.convTitle) params.set('convTitle', state.convTitle);
         const qs = params.toString();
         renderLive(await apiFetch(`/api/live${qs ? '?' + qs : ''}`));
       } catch {
@@ -2907,8 +2910,21 @@
       surface.style.setProperty('--my', `${Math.round(e.clientY - rect.top)}px`);
     }, { passive: true });
 
-    /* Boot (Bind Antigravity Active Workspaces First) */
-    async function initWorkspaces() {
+    /* Boot (Bind Antigravity Active Workspaces & Left-Sidebar Conversation Title) */
+    async function initHostContext() {
+      if (window.sidecar?.agent?.getConversationMetadata && window.sidecar?.conversationId) {
+        window.sidecar.agent
+          .getConversationMetadata(window.sidecar.conversationId)
+          .then((meta) => {
+            const title =
+              meta?.title || meta?.summary || meta?.conversation?.title || meta?.name || '';
+            if (typeof title === 'string' && title.trim()) {
+              state.convTitle = title.trim();
+              if (state.lastLive) renderLive(state.lastLive);
+            }
+          })
+          .catch(() => {});
+      }
       if (window.sidecar?.onWorkspaceChange) {
         window.sidecar.onWorkspaceChange((uris) => {
           const next = Array.isArray(uris) ? uris : [];
@@ -2936,7 +2952,7 @@
       }
     }
 
-    Promise.all([loadSettings(), initWorkspaces()]).then(() => {
+    Promise.all([loadSettings(), initHostContext()]).then(() => {
       Promise.all([loadAuth(), loadVersion(false), loadModels(false), loadLive(), loadStats(false)]).then(() => {
         startLiveLoop();
         requestAnimationFrame(syncAllThumbs);

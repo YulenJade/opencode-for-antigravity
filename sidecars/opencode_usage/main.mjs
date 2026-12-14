@@ -663,11 +663,12 @@ function isDirWithinWorkspaces(sessionDir, workspacePaths) {
   );
 }
 
-async function fetchLiveActivity(requestedSessionId = '', workspaceUris = []) {
+async function fetchLiveActivity(requestedSessionId = '', workspaceUris = [], convTitle = '') {
   const now = Date.now();
   const dbPath = findOpenCodeDb();
   const workspacePaths = workspaceUris.map(normalizeDirPath).filter(Boolean);
   const workspaceNames = workspacePaths.map((p) => basename(p)).filter(Boolean);
+  const cleanConvTitle = String(convTitle || '').trim();
 
   if (!dbPath) {
     return {
@@ -712,16 +713,23 @@ async function fetchLiveActivity(requestedSessionId = '', workspaceUris = []) {
       );
     }
 
-    const sessions = filteredRows.slice(0, 8).map((s) => {
+    const allMapped = filteredRows.map((s) => {
       const timeBusy = num(s.time_busy);
       const timeIdle = num(s.time_idle);
       const timeUpdated = num(s.time_updated);
       const isRunning =
         timeBusy > 0 && timeBusy >= timeIdle && now - Math.max(timeBusy, timeUpdated) < 5 * 60_000;
       const dir = String(s.directory || '');
+      const rawTitle = String(s.title || '').trim();
+      const matchesConv = Boolean(
+        cleanConvTitle &&
+          rawTitle &&
+          (rawTitle.toLowerCase().includes(cleanConvTitle.toLowerCase()) ||
+            cleanConvTitle.toLowerCase().includes(rawTitle.toLowerCase()))
+      );
       return {
         id: String(s.id),
-        title: String(s.title || '').trim(),
+        title: rawTitle,
         project: dir ? basename(dir.replace(/\\/g, '/')) : '',
         directory: dir,
         model: parseModelLabel(s.model),
@@ -734,8 +742,19 @@ async function fetchLiveActivity(requestedSessionId = '', workspaceUris = []) {
         timeBusy,
         timeUpdated,
         isRunning,
+        matchesConv,
       };
     });
+
+    // Keep list compact: all currently running + up to 3 most recent (preferring current conversation title)
+    const runningList = allMapped.filter((s) => s.isRunning);
+    const idleMatched = allMapped.filter((s) => !s.isRunning && s.matchesConv);
+    const idleOther = allMapped.filter((s) => !s.isRunning && !s.matchesConv);
+    const sessions = [
+      ...runningList,
+      ...idleMatched.slice(0, 3),
+      ...idleOther.slice(0, Math.max(0, 3 - idleMatched.length)),
+    ].slice(0, 8);
 
     const activeSession =
       sessions.find((s) => s.id === requestedSessionId) || sessions[0] || null;
@@ -1038,6 +1057,7 @@ app.api(
   '/api/live',
   async (data) => {
     const sessionId = typeof data?.sessionId === 'string' ? data.sessionId : '';
+    const convTitle = typeof data?.convTitle === 'string' ? data.convTitle : '';
     let workspaces = [];
     if (typeof data?.workspaces === 'string' && data.workspaces.trim()) {
       try {
@@ -1047,7 +1067,7 @@ app.api(
         // ignore malformed workspace filter
       }
     }
-    return await fetchLiveActivity(sessionId, workspaces);
+    return await fetchLiveActivity(sessionId, workspaces, convTitle);
   },
   'GET'
 );

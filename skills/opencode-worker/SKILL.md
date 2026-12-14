@@ -12,9 +12,10 @@ Use this skill when acting as the coordinator/reviewer while delegating concrete
 
 ## 1. Environment & Execution Rules
 
-- `opencode` needs access to `~/.local/share/opencode` and external model APIs, so always invoke `opencode` with `BypassSandbox: true`.
+- Always run `opencode` inside the **active Antigravity workspace directory** (the same folder shown in Antigravity's left sidebar) unless the user explicitly targets another path.
 - Keep commands simple and directly prefixed with `opencode` (avoid shell wrappers or `&&` chains) so user command approvals remain prefix-matchable.
 - Always pass `--auto` on non-interactive `opencode run` calls so OpenCode does not hang waiting for interactive permission prompts.
+- Pass `--title "<concise task or Antigravity conversation title>"` on `opencode run` calls so sessions appear cleanly named in the side-pane Live Sync instead of random snippets.
 
 ## 2. Model Selection Policy (DeepSeek-First & Quota-Saving)
 
