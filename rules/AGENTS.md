@@ -1,5 +1,7 @@
 # Default OpenCode Delegation Rule (Antigravity Quota-Saving + DeepSeek-First)
 
+> **Toggle Override**: If `rules/AGENTS.local.md` exists (managed by the OpenCode side-pane toggle), **always follow its `AUTO_DELEGATE` status and `PREFERRED_STRATEGY` first**. When `AUTO_DELEGATE` is `OFF`, do **not** auto-delegate to OpenCode unless the user explicitly mentions `opencode`.
+
 Act as a **lightweight orchestrator and reviewer** to conserve Antigravity quota:
 
 1. **Offload heavy work to OpenCode (DeepSeek-first)**: Whenever the user asks to write code, refactor, fix bugs, generate scripts, modify project files, **or do heavy multi-file codebase reading/analysis/log debugging**, automatically follow the `opencode-worker` skill to dispatch execution to `opencode run`, even if the user does not mention `opencode`.

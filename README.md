@@ -1,7 +1,7 @@
 # OpenCode for Antigravity
 
 [![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/YulenJade/opencode-for-antigravity)
-[![Version](https://img.shields.io/badge/version-v1.0.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
+[![Version](https://img.shields.io/badge/version-v1.1.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
 [![OpenCode CLI](https://img.shields.io/badge/OpenCode-CLI-111827)](https://opencode.ai)
 [![Model](https://img.shields.io/badge/Strategy-DeepSeek--First-10B981)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/skills/opencode-worker/SKILL.md)
 [![Node](https://img.shields.io/badge/node-18%2B-brightgreen?logo=node.js&logoColor=white)](https://nodejs.org)
@@ -24,9 +24,13 @@ An Antigravity plugin that turns Antigravity into a lightweight orchestrator/rev
   2. `opencode/deepseek-v4.1-flash` — OpenCode Go fast fallback when free tier is rate-limited.
   3. `opencode/deepseek-v4-pro` — complex multi-file architecture, deep debugging, or hard refactors.
   4. Optional parallel execution via concurrent `opencode run --auto --archived -w <slice>` in isolated git worktrees as a quota-saving alternative to `/swarm`.
-- **Live Side-Pane Usage Dashboard (`sidecars/opencode_usage/`)**
-  - Native Antigravity auxiliary side-pane UI (`OpenCode 用量`) powered by `opencode stats --json --models --cost`.
-  - Shows KPI cards, Free / Go / API tier breakdown, daily activity chart, per-model token & cost table, time range filters (`Today` / `7d` / `30d` / `All`), manual refresh, and a shortcut to the OpenCode Go web console.
+- **One-Click Auto-Delegation Toggle & Strategy Switcher (`sidecars/opencode_usage/`)**
+  - Toggle **自动调用 OpenCode** ON/OFF directly in the Antigravity side pane (syncs to gitignored `rules/AGENTS.local.md` without polluting your repo).
+  - Switch between `极省 Free` / `均衡 Go` / `强力 Pro` model strategies on the fly.
+- **Live OpenCode Session Sync (`GET /api/live`)**
+  - Reads local `opencode.db` in read-only mode every 2.5s (with a live toggle and auto-pause when hidden) so you can watch OpenCode's active session status, tool calls (`read` / `edit` / `shell` / `reply`), and recent sessions right inside Antigravity.
+- **Apple HIG Side-Pane Usage Dashboard**
+  - Native macOS-inspired light/dark UI with KPI cards, Free / Go / API tier breakdown, daily activity chart, per-model token & cost table, time range filters (`今日` / `7 天` / `30 天` / `全部`), and a shortcut to the OpenCode Go web console.
 
 ---
 
