@@ -27,8 +27,8 @@ Escalation order (unless the user explicitly names another model):
    - Prefer `opencode/deepseek-v4.1-flash-free`.
    - If rate-limited, briefly rotate to other free models (`opencode/mimo-v2.6-flash-free`, `opencode/big-pickle`) or step directly to Tier 2 DeepSeek Go.
 3. **Tier 2 — OpenCode Go DeepSeek (Medium to complex coding, refactoring, debugging)**:
-   - Use `opencode/deepseek-v4.1-flash` first for fast, low-burn Go usage.
-   - Step up to `opencode/deepseek-v4-pro` for complex architecture, deep debugging, or multi-file refactors.
+   - Use `opencode-go/deepseek-v4.1-flash` first for fast, low-burn Go usage.
+   - Step up to `opencode-go/deepseek-v4-pro` for complex architecture, deep debugging, or multi-file refactors.
 4. **Tier 3 — Fallback (Only if OpenCode Go DeepSeek is rate-limited or fails)**:
    - Fall back to low-burn Go alternatives (`opencode/glm-5.3-flash`, `opencode/qwen3.8-flash`, `opencode/kimi-k3.1-pro`) or the user's standalone DeepSeek API (`deepseek/deepseek-flash` / `deepseek/deepseek-v4-pro`) and clearly inform the user.
    - **Never auto-select** expensive flagship models (`claude-sonnet-5-5`, `claude-opus-5-5`, `gpt-6.1-sol`, etc.) unless explicitly requested.
@@ -81,7 +81,7 @@ When a large task splits into **2–4 independent, non-overlapping subtasks** (e
    ```bash
    opencode run --auto --archived -w <slice-name> -m opencode/deepseek-v4.1-flash-free "<slice prompt>"
    ```
-   (Use `opencode/deepseek-v4.1-flash` or `opencode/deepseek-v4-pro` for harder slices, following the DeepSeek-first ladder.)
+   (Use `opencode-go/deepseek-v4.1-flash` or `opencode-go/deepseek-v4-pro` for harder slices, following the DeepSeek-first ladder.)
 3. **Integrate & clean up**:
    Once all parallel runs finish, inspect each worktree's `git status` / `git diff --stat`, merge or cherry-pick the verified branches into the main workspace, resolve any conflicts, and clean up temporary worktrees (`git worktree remove <path>`).
 4. **Single unified verification**:

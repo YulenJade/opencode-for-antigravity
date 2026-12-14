@@ -24,21 +24,21 @@ const STRATEGIES = {
     labelZh: '极省 Free',
     labelEn: 'Free First',
     primaryModel: 'opencode/deepseek-v4.1-flash-free',
-    chain: 'opencode/deepseek-v4.1-flash-free → opencode/deepseek-v4.1-flash → opencode/deepseek-v4-pro',
+    chain: 'opencode/deepseek-v4.1-flash-free → opencode-go/deepseek-v4.1-flash → opencode-go/deepseek-v4-pro',
   },
   'deepseek-go': {
     id: 'deepseek-go',
     labelZh: '均衡 Go',
     labelEn: 'Go Fast',
-    primaryModel: 'opencode/deepseek-v4.1-flash',
-    chain: 'opencode/deepseek-v4.1-flash → opencode/deepseek-v4-pro',
+    primaryModel: 'opencode-go/deepseek-v4.1-flash',
+    chain: 'opencode-go/deepseek-v4.1-flash → opencode-go/deepseek-v4-pro',
   },
   'deepseek-pro': {
     id: 'deepseek-pro',
     labelZh: '强力 Pro',
     labelEn: 'Pro Deep',
-    primaryModel: 'opencode/deepseek-v4-pro',
-    chain: 'opencode/deepseek-v4-pro',
+    primaryModel: 'opencode-go/deepseek-v4-pro',
+    chain: 'opencode-go/deepseek-v4-pro',
   },
 };
 
