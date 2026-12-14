@@ -1,5 +1,13 @@
 # OpenCode for Antigravity
 
+[![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/YulenJade/opencode-for-antigravity)
+[![Version](https://img.shields.io/badge/version-v1.0.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
+[![OpenCode CLI](https://img.shields.io/badge/OpenCode-CLI-111827)](https://opencode.ai)
+[![Model](https://img.shields.io/badge/Strategy-DeepSeek--First-10B981)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/skills/opencode-worker/SKILL.md)
+[![Node](https://img.shields.io/badge/node-18%2B-brightgreen?logo=node.js&logoColor=white)](https://nodejs.org)
+[![Stars](https://img.shields.io/github/stars/YulenJade/opencode-for-antigravity?style=flat&color=f59e0b)](https://github.com/YulenJade/opencode-for-antigravity/stargazers)
+[![Last Commit](https://img.shields.io/github/last-commit/YulenJade/opencode-for-antigravity)](https://github.com/YulenJade/opencode-for-antigravity/commits/main)
+
 An Antigravity plugin that turns Antigravity into a lightweight orchestrator/reviewer delegating coding, refactoring, debugging, and heavy multi-file analysis to your local **OpenCode CLI** (`opencode run`) — with a **DeepSeek-first, quota-saving escalation ladder**, parallel git-worktree execution, and a live **side-pane Usage Dashboard**.
 
 > 一个用于 Google Antigravity 的全局插件：让 Antigravity 默认担任轻量化总控与审查者，自动把写代码、改文件、重构、修 Bug 以及重度多文件代码分析委派给本地 **OpenCode CLI** 执行，主打 **DeepSeek 优先省额度策略**、并行 Worktree 替代 Swarm，并自带反重力侧边栏 **OpenCode 用量监控面板**。
