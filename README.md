@@ -14,6 +14,10 @@ An Antigravity plugin that turns Antigravity into a lightweight orchestrator/rev
 
 > 一个用于 Google Antigravity 的全局插件：让 Antigravity 默认担任轻量化总控与审查者，自动把写代码、改文件、重构、修 Bug 与重度代码分析委派给本地 **OpenCode CLI** 执行。自带 **Apple Liquid Glass 质感侧边栏控制台**：一键开关自动调用、动态自选本机模型、实时同步 OpenCode 运行动态与卡住预警、一键唤起登录、中英文切换与用量统计。
 
+<p align="center">
+  <img src="docs/demo.gif" alt="OpenCode for Antigravity Demo" width="760" />
+</p>
+
 ---
 
 ## Architecture / 工作原理
