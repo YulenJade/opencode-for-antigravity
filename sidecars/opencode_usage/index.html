@@ -1305,8 +1305,11 @@
         <div id="parallelTabs" class="parallel-tabs"></div>
         <div id="sessionMeta" class="session-meta tabular"></div>
         <div id="stallBanner" class="stall-banner">
-          <span data-i18n="stallWarn">当前任务超过 90 秒无新进展，可能卡住</span>
-          <button id="switchGoBtn" class="pill-btn" data-i18n="switchGo">切到 Go</button>
+          <span data-i18n="stallWarn">超过 90 秒无新进展，可能卡住</span>
+          <div class="btn-group-inline">
+            <button id="switchGoBtn" class="pill-btn" data-i18n="switchGo">切到 Go</button>
+            <button id="dismissStallBtn" class="pill-btn" title="忽略本次提示">✕</button>
+          </div>
         </div>
         <div id="stepList" class="timeline">
           <div class="empty"><span class="skel" style="width:140px;height:14px;"></span></div>
@@ -1454,6 +1457,7 @@
         stalled: '可能卡住',
         stallWarn: '超过 90 秒无新进展，可能卡住',
         switchGo: '切到 Go',
+        switchPro: '切到 Pro',
         noDb: '未找到本地 OpenCode 数据库（opencode.db）',
         noSessions: '当前反重力工作区暂无 OpenCode 任务记录',
         noSessionsInWs: (w) => `当前工作区（${w}）暂无 OpenCode 任务记录`,
@@ -1555,6 +1559,7 @@
         stalled: 'Stalled',
         stallWarn: 'No progress for 90s+, may be stalled',
         switchGo: 'Switch Go',
+        switchPro: 'Switch Pro',
         noDb: 'Local OpenCode database (opencode.db) not found',
         noSessions: 'No OpenCode sessions in this Antigravity workspace yet',
         noSessionsInWs: (w) => `No OpenCode sessions in workspace (${w}) yet`,
@@ -1632,6 +1637,7 @@
       lastAuth: null,
       lastVersion: null,
       justUpdated: false,
+      dismissedStallKey: '',
       lastLive: null,
       lastStats: null,
     };
@@ -2005,8 +2011,14 @@
       const banner = $('stallBanner');
 
       const runningCount = Number(data?.runningCount) || 0;
+      const sessions = data?.sessions || [];
+      const activeId = data?.activeSessionId || sessions[0]?.id || '';
+      const activeObj = sessions.find((s) => s.id === activeId) || sessions[0];
+      const stallKey = activeId ? `${activeId}:${activeObj?.timeUpdated || 0}` : '';
+      const isDismissed = Boolean(stallKey && state.dismissedStallKey === stallKey);
+
       state.isBusy = Boolean(data?.isBusy);
-      state.stalled = Boolean(data?.stalled);
+      state.stalled = Boolean(data?.stalled) && !isDismissed;
       updateStatusDot();
 
       let badgeClass = 'live-badge tabular';
@@ -2024,6 +2036,14 @@
       if (badge.className !== badgeClass) badge.className = badgeClass;
       if (badge.textContent !== badgeText) badge.textContent = badgeText;
       banner.classList.toggle('show', state.stalled);
+
+      const switchBtn = $('switchGoBtn');
+      if (state.strategy === 'deepseek-pro') {
+        switchBtn.style.display = 'none';
+      } else {
+        switchBtn.style.display = '';
+        switchBtn.textContent = state.strategy === 'deepseek-go' ? dict.switchPro : dict.switchGo;
+      }
 
       const wsTag = $('liveWorkspaceTag');
       const wsNames = Array.isArray(data?.workspaceNames) ? data.workspaceNames : [];
@@ -2044,7 +2064,6 @@
         return;
       }
 
-      const sessions = data.sessions || [];
       if (!sessions.length) {
         const emptyMsg = wsNames.length ? dict.noSessionsInWs(wsNames.join(', ')) : dict.noSessions;
         const emptySig = `__empty__:${state.lang}:${emptyMsg}`;
@@ -2061,7 +2080,6 @@
         return;
       }
 
-      const activeId = data.activeSessionId || sessions[0].id;
       state.selectedSessionId = activeId;
 
       const sessionsSig = `${state.lang}|${activeId}|` + sessions.map((s) => `${s.id}:${s.isRunning ? 1 : 0}:${s.title}`).join(';');
@@ -2682,7 +2700,18 @@
     });
 
     $('switchGoBtn').addEventListener('click', () => {
-      updateSettings({ strategy: 'deepseek-go', customModel: '' }, t().toastStrat(t().stratGo));
+      const nextStrat = state.strategy === 'deepseek-go' ? 'deepseek-pro' : 'deepseek-go';
+      const label = nextStrat === 'deepseek-pro' ? t().stratPro : t().stratGo;
+      updateSettings({ strategy: nextStrat, customModel: '' }, t().toastStrat(label));
+    });
+
+    $('dismissStallBtn').addEventListener('click', () => {
+      const activeId = state.selectedSessionId || state.lastLive?.activeSessionId || '';
+      const activeObj = (state.lastLive?.sessions || []).find((s) => s.id === activeId);
+      if (activeId) {
+        state.dismissedStallKey = `${activeId}:${activeObj?.timeUpdated || 0}`;
+      }
+      if (state.lastLive) renderLive(state.lastLive);
     });
 
     attachLiquidSegmented($('rangeSeg'), (btn) => {
