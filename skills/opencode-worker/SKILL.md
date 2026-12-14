@@ -16,7 +16,7 @@ Use this skill when acting as the coordinator/reviewer while delegating concrete
 - Keep commands simple and directly prefixed with `opencode` (avoid shell wrappers or `&&` chains) so user command approvals remain prefix-matchable.
 - Always pass `--auto` on non-interactive `opencode run` calls so OpenCode does not hang waiting for interactive permission prompts.
 - Pass `--title "<concise task or Antigravity conversation title>"` on `opencode run` calls so sessions appear cleanly named in the side-pane Live Sync instead of random snippets.
-- **Auto-Escalation on Stall / Timeout**: Prefer invoking `node ~/.gemini/config/plugins/opencode/scripts/run-opencode.mjs --title "<title>" "<prompt>"` (it reads `.state.json` live, kills any stalled run after 90s of silence or rate-limit errors, and automatically escalates to the next model in your strategy ladder). If calling `opencode run` directly, set `NotificationTimeoutSeconds: 90`—when notified, check `manage_task(status)`; if stalled with no recent progress, kill it and immediately re-run with the next fallback model (`opencode-go/deepseek-v4.1-flash` → `opencode-go/deepseek-v4-pro`).
+- **Auto-Escalation on Stall / Timeout**: Prefer invoking `node ~/.gemini/config/plugins/opencode/scripts/run-opencode.mjs --archived --title "<title>" "<prompt>"` (it reads `.state.json` live, injects anti-stall execution guardrails by default, kills any stalled run after 150s of silence or rate-limit errors, and automatically escalates to the next lightweight model in your strategy ladder without auto-escalating to `deepseek-v4-pro`; pass `--fast` for pinpoint small edits). If calling `opencode run` directly, set `NotificationTimeoutSeconds: 150`—when notified, check `manage_task(status)`; if stalled with no recent progress, kill it and immediately re-run with the next lightweight fallback model (`opencode/deepseek-v4.1-flash-free` / `opencode-go/deepseek-v4.1-flash` → `opencode-go/glm-5.3-flash`).
 
 ## 2. Model Selection Policy (DeepSeek-First & Quota-Saving)
 
@@ -34,8 +34,10 @@ Escalation order (unless the user explicitly names another model):
 4. **Tier 3 — Fallback (Only if OpenCode Go DeepSeek is rate-limited or fails)**:
    - Fall back to low-burn Go alternatives (`opencode/glm-5.3-flash`, `opencode/qwen3.8-flash`, `opencode/kimi-k3.1-pro`) or the user's standalone DeepSeek API (`deepseek/deepseek-flash` / `deepseek/deepseek-v4-pro`) and clearly inform the user.
    - **Never auto-select** expensive flagship models (`claude-sonnet-5-5`, `claude-opus-5-5`, `gpt-6.1-sol`, etc.) unless explicitly requested.
-5. **Save Antigravity's own quota too**:
-   - Do **not** read large sets of files into Antigravity's own context if OpenCode can inspect and edit them directly—delegate the full read+edit job to `opencode run` in one clean shot.
+5. **Save Antigravity's own quota & prevent OpenCode context bloat**:
+   - Do **not** read large sets of project code into Antigravity's own context if OpenCode can inspect and edit them directly—delegate code read+edit jobs to `run-opencode.mjs` in one clean shot.
+   - **Distill images, PDFs, and Skills before dispatching**: If a task depends on screenshots (`.png`/`.jpg`), PDFs, or domain `SKILL.md` rules, Antigravity should extract the exact 3–5 actionable constraints and target file/line ranges into text first, and explicitly tell OpenCode **not** to read `SKILL.md`, `references/`, or image files (which can balloon Flash models past 500K+ tokens and stall reasoning).
+   - **Keep each OpenCode run small**: Prefer `--archived` single-purpose runs (instead of `-c` snowballing giant sessions); split multi-part changes into small independent tasks.
    - Keep Antigravity's verification lightweight (`git status`, `git diff --stat`, targeted test commands) instead of dumping huge files into Antigravity's context.
    - Always state which model was used (and any fallback) when reporting back.
 

@@ -119,6 +119,8 @@ function parseArgs(argv) {
     stallSec: 150,
     maxSec: 600,
     noFallback: false,
+    noGuardrail: false,
+    fast: false,
     dryRun: false,
     prompt: '',
   };
@@ -139,6 +141,10 @@ function parseArgs(argv) {
       opts.maxSec = Math.max(30, parseInt(argv[++i], 10) || 600);
     } else if (a === '--no-fallback') {
       opts.noFallback = true;
+    } else if (a === '--no-guardrail') {
+      opts.noGuardrail = true;
+    } else if (a === '--fast') {
+      opts.fast = true;
     } else if (a === '--dry-run') {
       opts.dryRun = true;
     } else {
@@ -152,13 +158,29 @@ function parseArgs(argv) {
 const RATE_LIMIT_RE =
   /(rate\s*limit|too\s*many\s*requests|\b429\b|quota\s*exceeded|overloaded|model\s*not\s*found|temporarily\s*unavailable)/i;
 
+const GUARDRAIL_SUFFIX = [
+  '',
+  '[Execution Guardrails]',
+  '- Stay strictly scoped to the requested files/ranges. Do NOT scan unrelated directories, ~/.gemini/brain/, or full SKILL.md/references/ docs unless explicitly named above.',
+  '- Do NOT read images (.png/.jpg/.webp), binaries, or huge raw logs; rely on the text summary provided.',
+  '- Never run interactive or unbounded blocking commands. Retry the same failing fix at most 2 times; if still blocked, stop and report the exact blocker concisely.',
+].join('\n');
+
+const FAST_SUFFIX =
+  '\n- [Fast Mode] Skip broad exploration and lengthy reasoning; apply the pinpoint edit directly, run the minimal check, and finish.';
+
+function buildPrompt(opts) {
+  if (opts.noGuardrail) return opts.prompt;
+  return `${opts.prompt}${GUARDRAIL_SUFFIX}${opts.fast ? FAST_SUFFIX : ''}`;
+}
+
 function runAttempt(bin, model, opts) {
   return new Promise((resolveAttempt) => {
     const args = ['run', '--auto', '-m', model];
     if (opts.title) args.push('--title', opts.title);
     if (opts.worktree) args.push('-w', opts.worktree);
     if (opts.archived) args.push('--archived');
-    args.push(opts.prompt);
+    args.push(buildPrompt(opts));
 
     const child = spawn(bin, args, {
       cwd: process.cwd(),
@@ -237,7 +259,16 @@ async function main() {
   const ladder = buildLadder(opts.model, opts.noFallback);
 
   if (opts.dryRun) {
-    console.log(JSON.stringify({ ok: true, ladder, stallSec: opts.stallSec, maxSec: opts.maxSec }));
+    console.log(
+      JSON.stringify({
+        ok: true,
+        ladder,
+        stallSec: opts.stallSec,
+        maxSec: opts.maxSec,
+        guardrail: !opts.noGuardrail,
+        fast: opts.fast,
+      })
+    );
     return;
   }
 
