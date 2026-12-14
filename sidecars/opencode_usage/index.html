@@ -1255,7 +1255,7 @@
 
     <!-- 3. Live OpenCode Activity -->
     <div class="section-header">
-      <span class="section-title" data-i18n="secLive">实时同步</span>
+      <span class="section-title"><span data-i18n="secLive">实时同步</span><span id="liveWorkspaceTag" style="font-weight:500;opacity:0.75;"></span></span>
       <div class="live-controls">
         <label class="mini-toggle" data-tip-key="liveSync">
           <input id="liveSyncToggle" type="checkbox" checked />
@@ -1420,7 +1420,8 @@
         stallWarn: '超过 90 秒无新进展，可能卡住',
         switchGo: '切到 Go',
         noDb: '未找到本地 OpenCode 数据库（opencode.db）',
-        noSessions: '运行一次 OpenCode 任务后将在此实时显示',
+        noSessions: '当前反重力工作区暂无 OpenCode 任务记录',
+        noSessionsInWs: (w) => `当前工作区（${w}）暂无 OpenCode 任务记录`,
         noSteps: '该会话暂无工具步骤记录',
         untitled: '未命名会话',
         filesUnit: '文件',
@@ -1519,7 +1520,8 @@
         stallWarn: 'No progress for 90s+, may be stalled',
         switchGo: 'Switch Go',
         noDb: 'Local OpenCode database (opencode.db) not found',
-        noSessions: 'Live steps will appear here once OpenCode runs',
+        noSessions: 'No OpenCode sessions in this Antigravity workspace yet',
+        noSessionsInWs: (w) => `No OpenCode sessions in workspace (${w}) yet`,
         noSteps: 'No tool steps recorded in this session',
         untitled: 'Untitled Session',
         filesUnit: 'files',
@@ -1578,7 +1580,11 @@
       availableModels: [],
       range: '7d',
       liveSync: true,
+      workspaceUris: [],
       selectedSessionId: '',
+      selectingSession: false,
+      lastSessionsSig: '',
+      lastStepsSig: '',
       expandedSteps: new Set(),
       collapsedGroups: new Set(),
       isBusy: false,
@@ -1974,32 +1980,55 @@
       }
       banner.classList.toggle('show', state.stalled);
 
+      const wsTag = $('liveWorkspaceTag');
+      const wsNames = Array.isArray(data?.workspaceNames) ? data.workspaceNames : [];
+      wsTag.textContent = wsNames.length ? ` · ${wsNames.join(', ')}` : '';
+
       if (!data?.available) {
-        select.innerHTML = `<option value="">${esc(dict.noDb)}</option>`;
+        if (!state.selectingSession && state.lastSessionsSig !== '__nodb__') {
+          state.lastSessionsSig = '__nodb__';
+          select.innerHTML = `<option value="">${esc(dict.noDb)}</option>`;
+        }
         meta.textContent = '';
-        list.innerHTML = `<div class="empty">${esc(data?.error || dict.noDb)}</div>`;
+        if (state.lastStepsSig !== '__nodb__') {
+          state.lastStepsSig = '__nodb__';
+          list.innerHTML = `<div class="empty">${esc(data?.error || dict.noDb)}</div>`;
+        }
         return;
       }
 
       const sessions = data.sessions || [];
       if (!sessions.length) {
-        select.innerHTML = `<option value="">${esc(dict.noSessions)}</option>`;
+        const emptyMsg = wsNames.length ? dict.noSessionsInWs(wsNames.join(', ')) : dict.noSessions;
+        const emptySig = `__empty__:${state.lang}:${emptyMsg}`;
+        if (!state.selectingSession && state.lastSessionsSig !== emptySig) {
+          state.lastSessionsSig = emptySig;
+          select.innerHTML = `<option value="">${esc(emptyMsg)}</option>`;
+        }
+        state.selectedSessionId = '';
         meta.textContent = '';
-        list.innerHTML = `<div class="empty">${esc(dict.noSessions)}</div>`;
+        if (state.lastStepsSig !== emptySig) {
+          state.lastStepsSig = emptySig;
+          list.innerHTML = `<div class="empty">${esc(emptyMsg)}</div>`;
+        }
         return;
       }
 
       const activeId = data.activeSessionId || sessions[0].id;
       state.selectedSessionId = activeId;
 
-      select.innerHTML = sessions
-        .map((s) => {
-          const prefix = s.isRunning ? '● ' : '';
-          const proj = s.project ? `[${s.project}] ` : '';
-          const title = esc(s.title || dict.untitled);
-          return `<option value="${esc(s.id)}" ${s.id === activeId ? 'selected' : ''}>${prefix}${esc(proj)}${title}</option>`;
-        })
-        .join('');
+      const sessionsSig = `${state.lang}|${activeId}|` + sessions.map((s) => `${s.id}:${s.isRunning ? 1 : 0}:${s.title}`).join(';');
+      if (!state.selectingSession && sessionsSig !== state.lastSessionsSig) {
+        state.lastSessionsSig = sessionsSig;
+        select.innerHTML = sessions
+          .map((s) => {
+            const prefix = s.isRunning ? '● ' : '';
+            const proj = s.project ? `[${s.project}] ` : '';
+            const title = esc(s.title || dict.untitled);
+            return `<option value="${esc(s.id)}" ${s.id === activeId ? 'selected' : ''}>${prefix}${esc(proj)}${title}</option>`;
+          })
+          .join('');
+      }
 
       const active = sessions.find((s) => s.id === activeId) || sessions[0];
       const parts = [];
@@ -2010,30 +2039,40 @@
 
       const steps = data.steps || [];
       if (!steps.length) {
-        list.innerHTML = `<div class="empty">${esc(dict.noSteps)}</div>`;
+        const noStepSig = `__nosteps__:${state.lang}:${activeId}`;
+        if (state.lastStepsSig !== noStepSig) {
+          state.lastStepsSig = noStepSig;
+          list.innerHTML = `<div class="empty">${esc(dict.noSteps)}</div>`;
+        }
         return;
       }
 
-      list.innerHTML = steps
-        .map((st, idx) => {
-          const stepKey = `${activeId}:${st.timeUpdated}:${idx}`;
-          const expanded = state.expandedSteps.has(stepKey);
-          const actionLabel = dict.actions[st.action] || st.action;
-          const detail = st.detail || dict.reasoningPlaceholder;
-          const full = st.fullDetail || detail;
-          return `
-            <div class="step-item ${expanded ? 'expanded' : ''}" data-step-key="${esc(stepKey)}">
-              <div class="step-head">
-                <span class="step-ico ${st.status}">${stepIconSvg(st.action)}</span>
-                <span class="step-tag">${esc(actionLabel)}</span>
-                <span class="step-detail">${esc(detail)}</span>
-                <span class="step-time">${esc(fmtAgo(st.timeUpdated))}</span>
+      const stepsSig = `${state.lang}|${activeId}|` + steps.map((st) => `${st.action}:${st.status}:${st.timeUpdated}:${st.detail}`).join(';');
+      if (stepsSig !== state.lastStepsSig) {
+        const prevScrollTop = list.scrollTop;
+        state.lastStepsSig = stepsSig;
+        list.innerHTML = steps
+          .map((st, idx) => {
+            const stepKey = `${activeId}:${st.timeUpdated}:${idx}`;
+            const expanded = state.expandedSteps.has(stepKey);
+            const actionLabel = dict.actions[st.action] || st.action;
+            const detail = st.detail || dict.reasoningPlaceholder;
+            const full = st.fullDetail || detail;
+            return `
+              <div class="step-item ${expanded ? 'expanded' : ''}" data-step-key="${esc(stepKey)}">
+                <div class="step-head">
+                  <span class="step-ico ${st.status}">${stepIconSvg(st.action)}</span>
+                  <span class="step-tag">${esc(actionLabel)}</span>
+                  <span class="step-detail">${esc(detail)}</span>
+                  <span class="step-time">${esc(fmtAgo(st.timeUpdated))}</span>
+                </div>
+                <div class="step-full">${esc(full)}</div>
               </div>
-              <div class="step-full">${esc(full)}</div>
-            </div>
-          `;
-        })
-        .join('');
+            `;
+          })
+          .join('');
+        list.scrollTop = prevScrollTop;
+      }
     }
 
     function renderStats(data) {
@@ -2420,8 +2459,11 @@
 
     async function loadLive() {
       try {
-        const q = state.selectedSessionId ? `?sessionId=${encodeURIComponent(state.selectedSessionId)}` : '';
-        renderLive(await apiFetch(`/api/live${q}`));
+        const params = new URLSearchParams();
+        if (state.selectedSessionId) params.set('sessionId', state.selectedSessionId);
+        if (state.workspaceUris.length) params.set('workspaces', JSON.stringify(state.workspaceUris));
+        const qs = params.toString();
+        renderLive(await apiFetch(`/api/live${qs ? '?' + qs : ''}`));
       } catch {
         // Keep previous live state silently
       }
@@ -2544,8 +2586,20 @@
       }
     });
 
+    $('sessionSelect').addEventListener('focus', () => {
+      state.selectingSession = true;
+    });
+    $('sessionSelect').addEventListener('mousedown', () => {
+      state.selectingSession = true;
+    });
+    $('sessionSelect').addEventListener('blur', () => {
+      state.selectingSession = false;
+      if (state.lastLive) renderLive(state.lastLive);
+    });
     $('sessionSelect').addEventListener('change', (e) => {
+      state.selectingSession = false;
       state.selectedSessionId = e.target.value;
+      state.lastStepsSig = '';
       loadLive();
     });
 
@@ -2775,8 +2829,36 @@
       surface.style.setProperty('--my', `${Math.round(e.clientY - rect.top)}px`);
     }, { passive: true });
 
-    /* Boot */
-    loadSettings().then(() => {
+    /* Boot (Bind Antigravity Active Workspaces First) */
+    async function initWorkspaces() {
+      if (window.sidecar?.onWorkspaceChange) {
+        window.sidecar.onWorkspaceChange((uris) => {
+          const next = Array.isArray(uris) ? uris : [];
+          const prevKey = state.workspaceUris.join('|');
+          const nextKey = next.join('|');
+          state.workspaceUris = next;
+          if (prevKey !== nextKey) {
+            state.selectedSessionId = '';
+            state.lastSessionsSig = '';
+            state.lastStepsSig = '';
+            loadLive();
+          }
+        });
+      }
+      if (window.sidecar?.getWorkspaceUris) {
+        try {
+          const uris = await Promise.race([
+            window.sidecar.getWorkspaceUris(),
+            new Promise((r) => setTimeout(() => r([]), 800)),
+          ]);
+          if (Array.isArray(uris) && uris.length) {
+            state.workspaceUris = uris;
+          }
+        } catch {}
+      }
+    }
+
+    Promise.all([loadSettings(), initWorkspaces()]).then(() => {
       Promise.all([loadAuth(), loadVersion(false), loadModels(false), loadLive(), loadStats(false)]).then(() => {
         startLiveLoop();
         requestAnimationFrame(syncAllThumbs);

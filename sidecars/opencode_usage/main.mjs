@@ -636,9 +636,39 @@ function parseModelLabel(rawModel) {
   return String(rawModel);
 }
 
-async function fetchLiveActivity(requestedSessionId = '') {
+function normalizeDirPath(raw) {
+  if (!raw) return '';
+  let s = String(raw).trim();
+  if (/^file:\/\//i.test(s)) {
+    try {
+      const u = new URL(s);
+      s = decodeURIComponent(u.pathname || '');
+      if (platform() === 'win32' && /^\/[a-zA-Z]:\//.test(s)) {
+        s = s.slice(1);
+      }
+    } catch {
+      s = s.replace(/^file:\/\//i, '');
+    }
+  }
+  s = s.replace(/\\/g, '/').replace(/\/+$/, '');
+  return platform() === 'win32' ? s.toLowerCase() : s;
+}
+
+function isDirWithinWorkspaces(sessionDir, workspacePaths) {
+  if (!workspacePaths.length) return true;
+  const normDir = normalizeDirPath(sessionDir);
+  if (!normDir) return false;
+  return workspacePaths.some(
+    (ws) => normDir === ws || normDir.startsWith(`${ws}/`)
+  );
+}
+
+async function fetchLiveActivity(requestedSessionId = '', workspaceUris = []) {
   const now = Date.now();
   const dbPath = findOpenCodeDb();
+  const workspacePaths = workspaceUris.map(normalizeDirPath).filter(Boolean);
+  const workspaceNames = workspacePaths.map((p) => basename(p)).filter(Boolean);
+
   if (!dbPath) {
     return {
       ok: true,
@@ -646,6 +676,7 @@ async function fetchLiveActivity(requestedSessionId = '') {
       isBusy: false,
       stalled: false,
       elapsedMs: 0,
+      workspaceNames,
       sessions: [],
       steps: [],
       updatedAt: now,
@@ -663,10 +694,14 @@ async function fetchLiveActivity(requestedSessionId = '') {
        FROM session_v2
        WHERE time_archived IS NULL
        ORDER BY time_updated DESC
-       LIMIT 6;`
+       LIMIT 40;`
     );
 
-    const sessions = rawSessions.map((s) => {
+    const filteredRows = workspacePaths.length
+      ? rawSessions.filter((s) => isDirWithinWorkspaces(s.directory, workspacePaths))
+      : rawSessions;
+
+    const sessions = filteredRows.slice(0, 6).map((s) => {
       const timeBusy = num(s.time_busy);
       const timeIdle = num(s.time_idle);
       const timeUpdated = num(s.time_updated);
@@ -735,6 +770,7 @@ async function fetchLiveActivity(requestedSessionId = '') {
       stalled,
       elapsedMs,
       silentMs,
+      workspaceNames,
       activeSessionId: activeSession ? activeSession.id : '',
       sessions,
       steps,
@@ -989,7 +1025,16 @@ app.api(
   '/api/live',
   async (data) => {
     const sessionId = typeof data?.sessionId === 'string' ? data.sessionId : '';
-    return await fetchLiveActivity(sessionId);
+    let workspaces = [];
+    if (typeof data?.workspaces === 'string' && data.workspaces.trim()) {
+      try {
+        const parsed = JSON.parse(data.workspaces);
+        if (Array.isArray(parsed)) workspaces = parsed.filter((x) => typeof x === 'string');
+      } catch {
+        // ignore malformed workspace filter
+      }
+    }
+    return await fetchLiveActivity(sessionId, workspaces);
   },
   'GET'
 );
