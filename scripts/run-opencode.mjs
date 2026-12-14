@@ -7,7 +7,7 @@
  */
 
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { homedir, platform } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,6 +50,37 @@ function findOpenCodeBin() {
     if (existsSync(p)) return p;
   }
   return 'opencode';
+}
+
+function findOpenCodeDbFiles() {
+  const home = homedir();
+  const xdg = process.env.XDG_DATA_HOME;
+  const localAppData = process.env.LOCALAPPDATA || join(home, 'AppData', 'Local');
+  const candidates = [
+    xdg ? join(xdg, 'opencode', 'opencode.db') : null,
+    join(home, '.local', 'share', 'opencode', 'opencode.db'),
+    join(home, 'Library', 'Application Support', 'opencode', 'opencode.db'),
+    join(localAppData, 'opencode', 'opencode.db'),
+  ].filter(Boolean);
+  for (const p of candidates) {
+    if (existsSync(p)) return [p, `${p}-wal`];
+  }
+  return [];
+}
+
+const DB_FILES = findOpenCodeDbFiles();
+
+function latestDbActivityTs() {
+  let maxTs = 0;
+  for (const f of DB_FILES) {
+    try {
+      const st = statSync(f);
+      if (st.mtimeMs > maxTs) maxTs = st.mtimeMs;
+    } catch {
+      // ignore missing wal
+    }
+  }
+  return maxTs;
 }
 
 function readState() {
@@ -167,6 +198,10 @@ function runAttempt(bin, model, opts) {
 
     const timer = setInterval(() => {
       const now = Date.now();
+      const dbTs = latestDbActivityTs();
+      if (dbTs > lastActivityTs) {
+        lastActivityTs = dbTs;
+      }
       if (!killedReason && now - lastActivityTs >= opts.stallSec * 1000) {
         killedReason = `stalled_${opts.stallSec}s`;
         terminate();

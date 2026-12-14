@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN" data-type="software">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="page-type" content="software" />
+  <meta name="site-kind" content="software" />
   <title>OpenCode for Antigravity — Quota-Saving Orchestrator &amp; Live Console Plugin</title>
   <meta name="description" content="Open-source Google Antigravity plugin that delegates coding, refactoring, and heavy analysis to local OpenCode CLI (DeepSeek-first) with an Apple-inspired live side-pane console, model usage donut chart, and one-click updates for macOS, Windows, and Linux." />
   <meta name="keywords" content="Google Antigravity, OpenCode, Antigravity plugin, DeepSeek, AI coding agent, quota saving, OpenCode Go, sidecar dashboard, macOS, Windows" />
@@ -30,7 +32,7 @@
     "name": "OpenCode for Antigravity",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "macOS, Windows, Linux",
-    "softwareVersion": "1.6.0",
+    "softwareVersion": "1.7.1",
     "license": "https://opensource.org/licenses/MIT",
     "url": "https://yulenjade.github.io/opencode-for-antigravity/",
     "codeRepository": "https://github.com/YulenJade/opencode-for-antigravity",
@@ -48,304 +50,1118 @@
   <style>
     :root {
       color-scheme: light dark;
-      --bg: #f4f5f7;
-      --card: rgba(255, 255, 255, 0.78);
-      --border: rgba(17, 19, 24, 0.09);
-      --label: #111318;
-      --label-2: rgba(17, 19, 24, 0.64);
-      --code-bg: rgba(17, 19, 24, 0.055);
-      --btn-bg: #111318;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-muted: #eef0f4;
+      --nav-bg: rgba(246, 247, 249, 0.84);
+      --ink: #0f1115;
+      --ink-2: #4b5262;
+      --ink-3: #767f91;
+      --line: rgba(15, 17, 21, 0.1);
+      --line-strong: rgba(15, 17, 21, 0.18);
+      --accent: #0b57d0;
+      --accent-soft: rgba(11, 87, 208, 0.08);
+      --ok: #12804a;
+      --btn-bg: #0f1115;
       --btn-fg: #ffffff;
-      --accent: #007aff;
-      --radius: 16px;
-      --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", sans-serif;
-      --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --shadow-frame: 0 24px 60px rgba(15, 17, 21, 0.1), 0 2px 8px rgba(15, 17, 21, 0.05);
+      --max-w: 1120px;
+      --pad-x: clamp(20px, 4vw, 48px);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
+
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #111214;
-        --card: rgba(28, 29, 33, 0.74);
-        --border: rgba(255, 255, 255, 0.1);
-        --label: #f3f4f6;
-        --label-2: rgba(243, 244, 246, 0.66);
-        --code-bg: rgba(255, 255, 255, 0.075);
-        --btn-bg: #f3f4f6;
-        --btn-fg: #111214;
-        --accent: #0a84ff;
+        --bg: #0b0c0f;
+        --surface: #13151a;
+        --surface-muted: #1b1e25;
+        --nav-bg: rgba(11, 12, 15, 0.84);
+        --ink: #f3f5f8;
+        --ink-2: #a5adbd;
+        --ink-3: #727b8e;
+        --line: rgba(255, 255, 255, 0.1);
+        --line-strong: rgba(255, 255, 255, 0.2);
+        --accent: #6ea8fe;
+        --accent-soft: rgba(110, 168, 254, 0.12);
+        --ok: #34d399;
+        --btn-bg: #f3f5f8;
+        --btn-fg: #0b0c0f;
+        --shadow-frame: 0 28px 70px rgba(0, 0, 0, 0.55);
       }
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
-      font-family: var(--font);
+      font-family: var(--font-sans);
       background: var(--bg);
-      color: var(--label);
+      color: var(--ink);
+      font-size: 16px;
       line-height: 1.6;
       -webkit-font-smoothing: antialiased;
-      padding: 24px 20px 64px;
+      text-rendering: optimizeLegibility;
     }
-    .wrap { max-width: 860px; margin: 0 auto; }
-    .nav {
-      display: flex;
-      justify-content: flex-end;
-      margin-bottom: 12px;
+
+    ::selection { background: var(--accent-soft); color: var(--ink); }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Equal Left & Right Content Edges */
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding-left: var(--pad-x);
+      padding-right: var(--pad-x);
     }
-    .lang-btn {
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--label);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 5px 12px;
-      border-radius: 999px;
-      cursor: pointer;
+
+    /* Sticky Top Navigation */
+    .site-nav {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--nav-bg);
       -webkit-backdrop-filter: blur(16px);
       backdrop-filter: blur(16px);
-      transition: opacity 0.15s ease;
+      border-bottom: 1px solid var(--line);
     }
-    .lang-btn:hover { opacity: 0.82; }
-    header { text-align: center; margin-bottom: 28px; }
-    .badge {
-      display: inline-block;
-      font-size: 12px;
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 60px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 650;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .nav-link {
+      position: relative;
+      color: var(--ink-2);
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: color 0.16s ease;
+    }
+    .nav-link::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -3px;
+      height: 1px;
+      background: currentColor;
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform 0.22s var(--ease);
+    }
+    .nav-link:hover { color: var(--ink); }
+    .nav-link:hover::after { transform: scaleX(1); }
+
+    .lang-btn {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
       font-weight: 600;
-      padding: 4px 12px;
+      padding: 6px 12px;
       border-radius: 999px;
-      background: var(--code-bg);
-      color: var(--label-2);
-      margin-bottom: 14px;
+      cursor: pointer;
+      transition: transform 0.15s var(--ease), border-color 0.15s ease;
     }
-    h1 { font-size: clamp(28px, 5vw, 42px); font-weight: 700; letter-spacing: -0.03em; line-height: 1.15; }
-    .lead { max-width: 650px; margin: 14px auto 24px; color: var(--label-2); font-size: 16px; }
-    .cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .lang-btn:hover { border-color: var(--ink-3); }
+    .lang-btn:active { transform: scale(0.96); }
+
+    @media (max-width: 680px) {
+      .nav-link.hide-sm { display: none; }
+    }
+
+    /* Section Rhythm: One Section Per Screen */
+    .section {
+      padding: clamp(56px, 8vw, 96px) 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .section:last-of-type { border-bottom: none; }
+
+    /* Hero Section */
+    .hero {
+      padding: clamp(44px, 6vw, 72px) 0 clamp(56px, 7vw, 88px);
+      border-bottom: 1px solid var(--line);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: clamp(28px, 4vw, 56px);
+      align-items: center;
+    }
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; }
+    }
+
+    [data-enter] {
+      opacity: 0;
+      transform: translateY(14px);
+      animation: heroEnter 0.65s var(--ease) forwards;
+    }
+    [data-enter="2"] { animation-delay: 0.08s; }
+    [data-enter="3"] { animation-delay: 0.16s; }
+    @keyframes heroEnter {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero h1 {
+      font-size: clamp(32px, 4.4vw, 52px);
+      font-weight: 720;
+      line-height: 1.08;
+      letter-spacing: -0.035em;
+      text-wrap: balance;
+    }
+    .hero-copy {
+      margin-top: 18px;
+      max-width: 54ch;
+      font-size: 16.5px;
+      line-height: 1.65;
+      color: var(--ink-2);
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 28px;
+    }
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 10px 18px;
+      gap: 8px;
+      padding: 11px 20px;
       border-radius: 999px;
       font-size: 14px;
       font-weight: 600;
       text-decoration: none;
-      transition: opacity 0.15s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.16s var(--ease), opacity 0.16s ease, border-color 0.16s ease;
     }
+    .btn:hover { transform: translateY(-1px); }
+    .btn:active { transform: translateY(0) scale(0.98); }
     .btn.primary { background: var(--btn-bg); color: var(--btn-fg); }
-    .btn.secondary { background: var(--card); color: var(--label); border: 1px solid var(--border); }
-    .btn:hover { opacity: 0.86; }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 22px 24px;
-      margin-bottom: 16px;
-      -webkit-backdrop-filter: blur(20px);
-      backdrop-filter: blur(20px);
+    .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
+
+    .hero-meta {
+      margin-top: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--ink-3);
     }
-    .demo-card { padding: 12px; }
-    .demo-img {
+    .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+
+    /* Architectural Window Showcase (Zero Caption Under Image) */
+    .window-frame {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      box-shadow: var(--shadow-frame);
+      overflow: hidden;
+    }
+    .window-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-muted);
+    }
+    .win-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--line-strong);
+    }
+    .win-title {
+      margin-left: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-3);
+    }
+    .window-body {
+      background: var(--surface);
+      overflow: hidden;
+    }
+    .window-body img {
       display: block;
       width: 100%;
       height: auto;
-      border-radius: 12px;
-      border: 1px solid var(--border);
+      transition: transform 0.4s var(--ease);
     }
-    h2 { font-size: 18px; font-weight: 650; margin-bottom: 12px; letter-spacing: -0.015em; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(235px, 1fr)); gap: 16px; }
-    .feat h3 { font-size: 14.5px; font-weight: 650; margin-bottom: 4px; }
-    .feat p { font-size: 13.5px; color: var(--label-2); }
-    .install-label { font-size: 12px; font-weight: 600; color: var(--label-2); margin: 14px 0 6px; }
-    .install-label:first-of-type { margin-top: 0; }
-    .code-row {
+    .window-frame:hover .window-body img {
+      transform: scale(1.02);
+    }
+
+    /* Section Headings */
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+    .sec-head h2 {
+      font-size: clamp(24px, 3vw, 34px);
+      font-weight: 700;
+      letter-spacing: -0.028em;
+      line-height: 1.15;
+    }
+    .sec-head p {
+      max-width: 52ch;
+      color: var(--ink-2);
+      font-size: 15px;
+    }
+
+    /* Interactive Architecture Flow + Scope Preview */
+    .arch-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+    @media (max-width: 860px) {
+      .arch-layout { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .flow-diagram {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      height: 100%;
+      justify-content: space-between;
+    }
+    .flow-nodes {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+    @media (max-width: 640px) {
+      .flow-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .flow-node {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 14px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease), border-color 0.18s ease, background 0.18s ease;
+    }
+    .flow-node:hover {
+      transform: translateY(-2px);
+      border-color: var(--line-strong);
+    }
+    .flow-node.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .flow-node-title {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--ink);
+      margin-top: 8px;
+    }
+    .flow-node-sub {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin-top: 2px;
+    }
+    .flow-detail {
+      border: 1px solid var(--line);
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 16px 18px;
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+    .flow-detail strong {
+      display: block;
+      color: var(--ink);
+      font-size: 14.5px;
+      margin-bottom: 4px;
+    }
+
+    /* 3-Level Scope Switcher */
+    .scope-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 10px;
+      margin: 14px 0 16px;
+    }
+    .scope-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 6px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .scope-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .scope-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+    }
+    .scope-list li {
       display: flex;
       align-items: center;
       gap: 8px;
-      background: var(--code-bg);
-      padding: 9px 10px 9px 14px;
-      border-radius: 10px;
     }
-    .code-row code {
-      flex: 1;
-      min-width: 0;
-      font-family: var(--mono);
-      font-size: 12px;
-      line-height: 1.45;
+    .scope-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok);
+      flex-shrink: 0;
+    }
+    .scope-dot.off { background: var(--line-strong); }
+
+    /* Install & Quickstart Section */
+    .install-tabs {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 14px;
+    }
+    .install-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .install-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .cmd-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface-muted);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .cmd-box code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--ink);
       overflow-wrap: anywhere;
-      word-break: break-all;
     }
     .copy-btn {
       flex-shrink: 0;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--label);
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
       font-family: inherit;
-      font-size: 11.5px;
+      font-size: 12.5px;
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 7px 14px;
       border-radius: 8px;
       cursor: pointer;
-      transition: opacity 0.15s ease;
+      transition: transform 0.14s var(--ease), border-color 0.14s ease;
     }
-    .copy-btn:hover { opacity: 0.82; }
-    .faq-item + .faq-item { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
-    .faq-q { font-weight: 650; font-size: 14px; margin-bottom: 4px; }
-    .faq-a { font-size: 13.5px; color: var(--label-2); }
-    footer { text-align: center; margin-top: 32px; font-size: 13px; color: var(--label-2); }
-    footer a { color: var(--accent); text-decoration: none; }
+    .copy-btn:hover { border-color: var(--ink-3); }
+    .copy-btn:active { transform: scale(0.96); }
+
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 20px;
+    }
+    @media (max-width: 720px) {
+      .steps-row { grid-template-columns: 1fr; }
+    }
+    .step-item {
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+    }
+    .step-title { font-size: 14px; font-weight: 650; margin-bottom: 4px; }
+    .step-desc { font-size: 13.5px; color: var(--ink-2); }
+
+    /* Capabilities List (Hairline Editorial Grid, Not Cookie-Cutter Nested Cards) */
+    .cap-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 1px solid var(--line);
+      border-left: 1px solid var(--line);
+    }
+    @media (max-width: 720px) {
+      .cap-grid { grid-template-columns: 1fr; }
+    }
+    .cap-cell {
+      padding: 24px;
+      border-right: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      transition: transform 0.2s var(--ease), background 0.2s ease;
+    }
+    .cap-cell:hover {
+      background: var(--bg);
+      transform: translateY(-2px);
+    }
+    .cap-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .cap-ico {
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cap-cell h3 {
+      font-size: 15.5px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .cap-cell p {
+      font-size: 14px;
+      color: var(--ink-2);
+      max-width: 56ch;
+    }
+
+    /* FAQ Accordion */
+    .faq-list {
+      border-top: 1px solid var(--line);
+    }
+    .faq-item {
+      border-bottom: 1px solid var(--line);
+    }
+    .faq-q {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 4px;
+      background: transparent;
+      border: none;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 15.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .faq-plus {
+      font-size: 18px;
+      color: var(--ink-3);
+      transition: transform 0.2s var(--ease);
+    }
+    .faq-item.open .faq-plus { transform: rotate(45deg); }
+    .faq-a {
+      display: none;
+      padding: 0 4px 18px;
+      max-width: 68ch;
+      font-size: 14.5px;
+      color: var(--ink-2);
+    }
+    .faq-item.open .faq-a { display: block; }
+
+    /* Footer */
+    footer {
+      padding: 32px 0 48px;
+      border-top: 1px solid var(--line);
+      font-size: 13.5px;
+      color: var(--ink-3);
+    }
+    .foot-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .foot-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+    footer a {
+      color: var(--ink-2);
+      text-decoration: none;
+    }
+    footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      [data-enter] { opacity: 1; transform: none; animation: none; }
+      * { transition-duration: 0.01ms !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <nav class="nav">
-      <button id="langToggle" class="lang-btn" type="button">中文 / EN</button>
-    </nav>
-
-    <header>
-      <span class="badge" translate="no">v1.6.0 · MIT License · macOS / Windows / Linux</span>
-      <h1 translate="no">OpenCode for Antigravity</h1>
-      <p class="lead" data-i18n="lead"></p>
-      <div class="cta-row">
-        <a class="btn primary" href="https://github.com/YulenJade/opencode-for-antigravity" data-i18n="ctaGithub"></a>
-        <a class="btn secondary" href="https://github.com/YulenJade/opencode-for-antigravity/releases" data-i18n="ctaReleases"></a>
+  <nav class="site-nav">
+    <div class="container nav-inner">
+      <a class="brand" href="#" translate="no">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="3" />
+            <rect x="9" y="9" width="6" height="6" rx="1" />
+          </svg>
+        </span>
+        <span>OpenCode for Antigravity</span>
+      </a>
+      <div class="nav-links">
+        <a class="nav-link hide-sm" href="#architecture" data-i18n="navArch"></a>
+        <a class="nav-link hide-sm" href="#install" data-i18n="navInstall"></a>
+        <a class="nav-link hide-sm" href="#features" data-i18n="navFeatures"></a>
+        <a class="nav-link" href="https://github.com/YulenJade/opencode-for-antigravity" target="_blank" rel="noopener noreferrer" translate="no">GitHub</a>
+        <button id="langToggle" class="lang-btn" type="button">English</button>
       </div>
-    </header>
+    </div>
+  </nav>
 
-    <section class="card demo-card">
-      <img class="demo-img" src="./demo.gif" alt="OpenCode for Antigravity Live Demo" />
+  <main>
+    <!-- Screen 1: Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <h1 data-enter="1" data-i18n="heroTitle"></h1>
+          <p class="hero-copy" data-enter="2" data-i18n="heroDesc"></p>
+          <div class="hero-actions" data-enter="3">
+            <a class="btn primary" href="#install" data-i18n="ctaInstall"></a>
+            <a class="btn secondary" href="https://github.com/YulenJade/opencode-for-antigravity" target="_blank" rel="noopener noreferrer" data-i18n="ctaGithub"></a>
+          </div>
+          <div class="hero-meta tabular" data-enter="3">
+            <span translate="no">v1.7.1 · MIT</span>
+            <span>macOS · Windows · Linux</span>
+            <span data-i18n="heroNote"></span>
+          </div>
+        </div>
+
+        <div class="window-frame" data-enter="2">
+          <div class="window-bar">
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+            <span class="win-dot"></span>
+            <span class="win-title" translate="no">OpenCode Console · Antigravity Side Pane</span>
+          </div>
+          <div class="window-body">
+            <img src="./demo.gif" alt="OpenCode for Antigravity Live Console Demo" />
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="card">
-      <h2 data-i18n="installTitle"></h2>
-      <div class="install-label" translate="no">macOS &amp; Linux</div>
-      <div class="code-row">
-        <code id="cmdMac" translate="no">curl -fsSL https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.sh | bash</code>
-        <button class="copy-btn" type="button" data-copy="cmdMac" data-i18n="copy"></button>
-      </div>
-      <div class="install-label" translate="no">Windows (PowerShell)</div>
-      <div class="code-row">
-        <code id="cmdWin" translate="no">irm https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.ps1 | iex</code>
-        <button class="copy-btn" type="button" data-copy="cmdWin" data-i18n="copy"></button>
+    <!-- Screen 2: Interactive Architecture & Delegation Scope -->
+    <section id="architecture" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <h2 data-i18n="archTitle"></h2>
+          <p data-i18n="archDesc"></p>
+        </div>
+
+        <div class="arch-layout">
+          <div class="panel flow-diagram">
+            <div class="flow-nodes" role="tablist">
+              <button type="button" class="flow-node active" data-flow="ag">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                <div class="flow-node-title" data-i18n="n1t"></div>
+                <div class="flow-node-sub" data-i18n="n1s"></div>
+              </button>
+              <button type="button" class="flow-node" data-flow="wd">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <div class="flow-node-title" data-i18n="n2t"></div>
+                <div class="flow-node-sub" data-i18n="n2s"></div>
+              </button>
+              <button type="button" class="flow-node" data-flow="oc">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                <div class="flow-node-title" data-i18n="n3t"></div>
+                <div class="flow-node-sub" data-i18n="n3s"></div>
+              </button>
+              <button type="button" class="flow-node" data-flow="ui">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+                <div class="flow-node-title" data-i18n="n4t"></div>
+                <div class="flow-node-sub" data-i18n="n4s"></div>
+              </button>
+            </div>
+
+            <div class="flow-detail">
+              <strong id="flowDetailTitle"></strong>
+              <span id="flowDetailBody"></span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3 style="font-size:16px;font-weight:650;" data-i18n="scopePanelTitle"></h3>
+            <p style="font-size:13.5px;color:var(--ink-2);margin-top:4px;" data-i18n="scopePanelDesc"></p>
+            <div class="scope-tabs">
+              <button type="button" class="scope-tab" data-scope="code" data-i18n="scopeCode"></button>
+              <button type="button" class="scope-tab active" data-scope="standard" data-i18n="scopeStd"></button>
+              <button type="button" class="scope-tab" data-scope="all" data-i18n="scopeAll"></button>
+            </div>
+            <ul id="scopeList" class="scope-list"></ul>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="card">
-      <h2 data-i18n="featTitle"></h2>
-      <div class="grid">
-        <div class="feat"><h3 data-i18n="f1t"></h3><p data-i18n="f1d"></p></div>
-        <div class="feat"><h3 data-i18n="f2t"></h3><p data-i18n="f2d"></p></div>
-        <div class="feat"><h3 data-i18n="f3t"></h3><p data-i18n="f3d"></p></div>
-        <div class="feat"><h3 data-i18n="f4t"></h3><p data-i18n="f4d"></p></div>
-        <div class="feat"><h3 data-i18n="f5t"></h3><p data-i18n="f5d"></p></div>
-        <div class="feat"><h3 data-i18n="f6t"></h3><p data-i18n="f6d"></p></div>
+    <!-- Screen 3: One-Line Install & Quickstart -->
+    <section id="install" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <h2 data-i18n="installTitle"></h2>
+          <p data-i18n="installDesc"></p>
+        </div>
+
+        <div class="panel">
+          <div class="install-tabs">
+            <button type="button" class="install-tab active" data-os="unix" translate="no">macOS / Linux</button>
+            <button type="button" class="install-tab" data-os="win" translate="no">Windows (PowerShell)</button>
+          </div>
+          <div class="cmd-box">
+            <code id="installCmd" translate="no">curl -fsSL https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.sh | bash</code>
+            <button id="copyInstallBtn" class="copy-btn" type="button" data-i18n="copy"></button>
+          </div>
+
+          <div class="steps-row">
+            <div class="step-item">
+              <div class="step-title" data-i18n="s1t"></div>
+              <div class="step-desc" data-i18n="s1d"></div>
+            </div>
+            <div class="step-item">
+              <div class="step-title" data-i18n="s2t"></div>
+              <div class="step-desc" data-i18n="s2d"></div>
+            </div>
+            <div class="step-item">
+              <div class="step-title" data-i18n="s3t"></div>
+              <div class="step-desc" data-i18n="s3d"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section class="card">
-      <h2 data-i18n="faqTitle"></h2>
-      <div class="faq-item"><div class="faq-q" data-i18n="q1"></div><div class="faq-a" data-i18n="a1"></div></div>
-      <div class="faq-item"><div class="faq-q" data-i18n="q2"></div><div class="faq-a" data-i18n="a2"></div></div>
-      <div class="faq-item"><div class="faq-q" data-i18n="q3"></div><div class="faq-a" data-i18n="a3"></div></div>
+    <!-- Screen 4: Capabilities -->
+    <section id="features" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <h2 data-i18n="featTitle"></h2>
+          <p data-i18n="featDesc"></p>
+        </div>
+
+        <div class="cap-grid">
+          <div class="cap-cell">
+            <div class="cap-head">
+              <span class="cap-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+              <h3 data-i18n="f1t"></h3>
+            </div>
+            <p data-i18n="f1d"></p>
+          </div>
+          <div class="cap-cell">
+            <div class="cap-head">
+              <span class="cap-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+              <h3 data-i18n="f2t"></h3>
+            </div>
+            <p data-i18n="f2d"></p>
+          </div>
+          <div class="cap-cell">
+            <div class="cap-head">
+              <span class="cap-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.36 6.36"/></svg></span>
+              <h3 data-i18n="f3t"></h3>
+            </div>
+            <p data-i18n="f3d"></p>
+          </div>
+          <div class="cap-cell">
+            <div class="cap-head">
+              <span class="cap-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+              <h3 data-i18n="f4t"></h3>
+            </div>
+            <p data-i18n="f4d"></p>
+          </div>
+          <div class="cap-cell">
+            <div class="cap-head">
+              <span class="cap-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></span>
+              <h3 data-i18n="f5t"></h3>
+            </div>
+            <p data-i18n="f5d"></p>
+          </div>
+          <div class="cap-cell">
+            <div class="cap-head">
+              <span class="cap-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
+              <h3 data-i18n="f6t"></h3>
+            </div>
+            <p data-i18n="f6d"></p>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <footer>
-      <span translate="no">Built by <a href="https://github.com/YulenJade">YulenJade</a></span> ·
-      <a href="https://github.com/YulenJade/opencode-for-antigravity" data-i18n="footRepo"></a> ·
-      <a href="https://github.com/YulenJade/opencode-for-antigravity/blob/main/LICENSE" translate="no">MIT License</a>
-    </footer>
-  </div>
+    <!-- Screen 5: FAQ -->
+    <section id="faq" class="section">
+      <div class="container">
+        <div class="sec-head">
+          <h2 data-i18n="faqTitle"></h2>
+        </div>
+        <div class="faq-list">
+          <div class="faq-item open">
+            <button type="button" class="faq-q"><span data-i18n="q1"></span><span class="faq-plus">+</span></button>
+            <div class="faq-a" data-i18n="a1"></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q"><span data-i18n="q2"></span><span class="faq-plus">+</span></button>
+            <div class="faq-a" data-i18n="a2"></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q"><span data-i18n="q3"></span><span class="faq-plus">+</span></button>
+            <div class="faq-a" data-i18n="a3"></div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q"><span data-i18n="q4"></span><span class="faq-plus">+</span></button>
+            <div class="faq-a" data-i18n="a4"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container foot-inner">
+      <span translate="no">Built by <a href="https://github.com/YulenJade" target="_blank" rel="noopener noreferrer">YulenJade</a> · MIT License</span>
+      <div class="foot-links">
+        <a href="https://github.com/YulenJade/opencode-for-antigravity" target="_blank" rel="noopener noreferrer" data-i18n="footRepo"></a>
+        <a href="https://github.com/YulenJade/opencode-for-antigravity/releases" target="_blank" rel="noopener noreferrer" data-i18n="ctaReleases"></a>
+        <a href="https://opencode.ai" target="_blank" rel="noopener noreferrer" translate="no">OpenCode.ai</a>
+      </div>
+    </div>
+  </footer>
 
   <script>
     const COPY = {
       zh: {
         toggle: 'English',
-        lead: '让 Google Antigravity 变身轻量化总控，自动将写代码、重构与重度分析委派给本地 OpenCode CLI 执行，并自带纯净光学玻璃侧边栏控制台。',
-        ctaGithub: '在 GitHub 上查看 →',
-        ctaReleases: '版本发布与更新日志',
-        installTitle: '一键安装',
-        copy: '复制',
+        navArch: '工作原理',
+        navInstall: '安装',
+        navFeatures: '功能',
+        heroTitle: '让 Antigravity 专注统筹，把重活自动交给本地 OpenCode',
+        heroDesc: '面向 Google Antigravity 的开源调度插件。自动将写代码、重构与重度分析委派给本地 OpenCode CLI（DeepSeek 优先），配合零依赖实时控制台、卡住自动降级看门狗与一键自更新，大幅节省你的对话额度。',
+        ctaInstall: '一键安装',
+        ctaGithub: '在 GitHub 查看',
+        ctaReleases: '发行说明',
+        heroNote: '无需 API 转发服务 · 本地运行',
+        archTitle: '闭环架构与委派粒度',
+        archDesc: '点击下方任意节点查看调度链路，或在右侧切换 3 级委派范围。',
+        n1t: 'Antigravity 总控',
+        n1s: '读取 AGENTS.local.md',
+        n2t: '90s 看门狗',
+        n2s: '超时与限流自动切换',
+        n3t: 'OpenCode CLI',
+        n3s: 'Free / Go / 第三方 API',
+        n4t: '实时侧边栏',
+        n4s: 'node:sqlite 只读同步',
+        flowDetails: {
+          ag: ['1. Antigravity 轻量化总控', '每次派发前实时读取本地 AGENTS.local.md，确认自动开关、委派范围与首选模型，只保留最精简的上下文进行规划与验收。'],
+          wd: ['2. 90 秒看门狗自动兜底', 'run-opencode.mjs 同时监听标准输出与 opencode.db 活动时间戳；遇限流报错或 90 秒无进展时自动终止并升级到梯队下一模型重试。'],
+          oc: ['3. 本地 OpenCode 多模型执行', '固定在当前 Antigravity 工作区目录执行，支持免费 DeepSeek、OpenCode Go、自有第三方 API，以及并发 git worktree 省流版 Swarm。'],
+          ui: ['4. 纯净光学玻璃侧边栏控制台', '通过 Node.js 内置 node:sqlite 零依赖同步当前工作区会话与工具步骤，并提供环形饼图、帐号一键登录与 GitHub 一键更新。'],
+        },
+        scopePanelTitle: '3 级委派范围预览',
+        scopePanelDesc: '随时在侧边栏切换，即刻写入本地规则文件且零 Git 污染。',
+        scopeCode: '仅编码',
+        scopeStd: '标准省流',
+        scopeAll: '极限全量',
+        scopes: {
+          code: [
+            [true, '写代码、修改文件、重构与修 Bug'],
+            [false, '多文件日志排查与大型代码库分析'],
+            [false, '长文写作、翻译、总结与长问答'],
+            [false, '反重力内置浏览器与专属 MCP 工具'],
+          ],
+          standard: [
+            [true, '写代码、修改文件、重构与修 Bug'],
+            [true, '重度多文件分析、日志排查与批处理'],
+            [false, '短问答留在反重力快速秒回'],
+            [false, '反重力内置浏览器与专属 MCP 工具'],
+          ],
+          all: [
+            [true, '写代码、修改文件、重构与修 Bug'],
+            [true, '重度多文件分析与跨目录探索'],
+            [true, '长文写作、翻译、方案起草与长问答'],
+            [false, '仅反重力专属工具与一句话短确认留在本端'],
+          ],
+        },
+        installTitle: '一条命令装好，开箱即用',
+        installDesc: '支持 macOS、Windows 与 Linux，安装后可在侧边栏直接检查版本并一键更新。',
+        copy: '复制命令',
         copied: '已复制',
-        featTitle: '核心功能',
-        f1t: '一键开关与 3 级委派范围',
-        f1d: '在侧边栏随时启停自动委派，自由切换仅编码、标准省流或极限全量，零 Git 仓库污染。',
-        f2t: 'DeepSeek 优先与动态模型选择',
-        f2d: '内置 Free → Go → Pro 省额度降级链，也可自动扫描本机 opencode models 自由指定首选模型。',
-        f3t: '零依赖实时会话同步',
-        f3d: '基于 Node 内置 node:sqlite 每 2.5 秒只读同步 opencode.db，支持点击展开步骤与 90 秒卡住预警。',
-        f4t: '用量统计与环形饼图',
-        f4d: '自带交互式 SVG 模型占比环形饼图、每日活跃柱状图，以及按 Free / Go / API 分区可折叠的模型明细。',
-        f5t: '插件内登录与一键自更新',
-        f5d: '查看已连接账号、一键唤起终端登录，并可在侧边栏直接检查 GitHub 新版本和一键拉取更新。',
-        f6t: '跟随宿主外观与双语切换',
-        f6d: '纯净光学玻璃界面与 iOS 26 液态拖拽滑块，自动同步 Antigravity 浅深色外观，支持中英文一键切换。',
+        s1t: '1. 运行安装脚本',
+        s1d: '自动克隆至 ~/.gemini/config/plugins/opencode 并检查本地依赖。',
+        s2t: '2. 放行终端权限',
+        s2d: '在 Antigravity Settings → Terminal commands 中添加 opencode（或首次弹窗点 Always Allow）。',
+        s3t: '3. 打开控制台',
+        s3d: '重启 Antigravity 后打开右侧 OpenCode 控制台，即可开关自动调度与查看实时步骤。',
+        featTitle: '为省额度与工程效率而打磨',
+        featDesc: '从底层模型调度到侧边栏每一像素的交互，全部围绕低开销与高可靠性设计。',
+        f1t: 'DeepSeek 优先省额度梯队',
+        f1d: '内置 Free → OpenCode Go → Pro 降级链，也可自动扫描本机 opencode models 指定任意第三方 API（DeepSeek、OpenRouter、Ollama 等）。',
+        f2t: '工作区隔离的并行调度',
+        f2d: '按当前 Antigravity 工作区过滤会话并同步左侧栏对话名；支持多路 OpenCode 并发运行，并以并行切换标签实时查看。',
+        f3t: '模型占比环形图与分区明细',
+        f3d: '交互式 SVG 环形饼图展示 Top 5 模型消耗分布，按 Free / Go / API 自动分组并默认折叠收起，保持页面清爽。',
+        f4t: 'iOS 26 液态拖拽交互与双语',
+        f4d: '支持 1:1 跟手拖拽开关与分段滑块、自动跟随 Antigravity 宿主深浅色外观，并支持中英文一键切换。',
+        f5t: '插件内账号登录与一键自更新',
+        f5d: '只读展示已连接提供商并一键唤起终端登录；内置 GitHub 版本检查与一键拉取更新，完整保留本地偏好设置。',
+        f6t: '零外部依赖跨平台支持',
+        f6d: '优先采用 Node.js 内置 node:sqlite 读取本地状态库，Windows 无需额外安装 sqlite3 工具即可使用全部实时监控功能。',
         faqTitle: '常见问题',
-        q1: '它是如何帮 Google Antigravity 省额度的？',
-        a1: 'Antigravity 保持精简上下文仅负责规划与验收，把多文件阅读、写代码、重构等重活自动委派给本地 OpenCode CLI（优先免费 DeepSeek 模型）。',
-        q2: 'Windows 用户需要额外安装依赖吗？',
-        a2: '不需要。v1.5.0 起实时同步使用 Node.js 原生内置的 node:sqlite，零外部依赖，并提供 PowerShell 一键安装脚本 install.ps1。',
-        q3: '如何更新插件？',
-        a3: '直接在侧边栏 OpenCode 控制台点击「检查」和「更新」即可一键升级，本地偏好设置不会丢失。',
+        q1: '它具体是如何帮我节省 Antigravity 额度的？',
+        a1: 'Antigravity 只保留精简的统筹与验收上下文，把需要反复读文件、改代码和排错的耗时步骤交给本地 OpenCode（默认优先零成本 Free 模型或你的 OpenCode Go 会员额度）。',
+        q2: '如果免费模型卡住或限流了怎么办？',
+        a2: '内置 90 秒看门狗会自动检测长时间无进展或 429 限流报错，自动终止卡死进程并切换到你配置好的下一档模型重跑，无需人工介入。',
+        q3: '可以接入自己的第三方 API 中转站吗？',
+        a3: '可以。在 OpenCode 中配置任意第三方 API 后，点击面板右上角刷新按钮，即可在「指定首选模型」的「自有 API」分组中直接选用并统计费用。',
+        q4: '如何更新到最新版本？',
+        a4: '直接在侧边栏「插件版本与更新」行点击「检查」和「更新」即可自动完成 git pull，你的本地开关和模型设置（.state.json）不会被覆盖。',
         footRepo: 'GitHub 仓库',
       },
       en: {
         toggle: '中文',
-        lead: 'Turn Google Antigravity into a lightweight orchestrator that automatically delegates coding, refactoring, and heavy analysis to your local OpenCode CLI — complete with a live optical-glass side-pane console.',
-        ctaGithub: 'View on GitHub →',
-        ctaReleases: 'Releases & Changelog',
-        installTitle: 'One-Line Installation',
+        navArch: 'How It Works',
+        navInstall: 'Install',
+        navFeatures: 'Features',
+        heroTitle: 'Keep Antigravity light. Delegate heavy execution to local OpenCode.',
+        heroDesc: 'An open-source Google Antigravity plugin that routes coding, refactoring, and heavy analysis to your local OpenCode CLI (DeepSeek-first) — with a zero-dependency live side-pane console, 90s stall watchdog, and one-click updates.',
+        ctaInstall: 'Install Now',
+        ctaGithub: 'View on GitHub',
+        ctaReleases: 'Releases',
+        heroNote: 'Runs 100% locally · No relay server',
+        archTitle: 'Orchestration Loop & Scope Control',
+        archDesc: 'Click any stage below to inspect the pipeline, or preview the 3-level delegation scopes.',
+        n1t: 'Antigravity',
+        n1s: 'Reads AGENTS.local.md',
+        n2t: '90s Watchdog',
+        n2s: 'Auto-escalates on stall',
+        n3t: 'OpenCode CLI',
+        n3s: 'Free / Go / Custom API',
+        n4t: 'Live Side Pane',
+        n4s: 'node:sqlite read-only',
+        flowDetails: {
+          ag: ['1. Lightweight Antigravity Orchestrator', 'Reads local AGENTS.local.md before each dispatch to honor your live toggle, scope, and model preference while keeping Antigravity context slim.'],
+          wd: ['2. 90-Second Stall & Rate-Limit Watchdog', 'run-opencode.mjs monitors both stdout and opencode.db WAL timestamps, automatically terminating hung runs and escalating to the next model in your ladder.'],
+          oc: ['3. Local OpenCode Multi-Model Worker', 'Executes strictly inside the active Antigravity workspace with support for free DeepSeek, OpenCode Go, third-party APIs, and parallel git worktrees.'],
+          ui: ['4. Optical-Glass Side-Pane Console', 'Uses Node.js built-in node:sqlite to stream workspace-scoped tool steps, interactive donut analytics, quick login, and one-click GitHub self-updates.'],
+        },
+        scopePanelTitle: '3-Level Delegation Scope',
+        scopePanelDesc: 'Switch anytime from the side pane. Syncs to gitignored local rules.',
+        scopeCode: 'Code Only',
+        scopeStd: 'Standard',
+        scopeAll: 'Max Save',
+        scopes: {
+          code: [
+            [true, 'Coding, file edits, refactoring & bug fixes'],
+            [false, 'Heavy codebase & log analysis'],
+            [false, 'Long writing, translation & general Q&A'],
+            [false, 'Antigravity built-in browser & native MCP tools'],
+          ],
+          standard: [
+            [true, 'Coding, file edits, refactoring & bug fixes'],
+            [true, 'Heavy multi-file analysis & batch doc tasks'],
+            [false, 'Quick Q&A stays fast in Antigravity'],
+            [false, 'Antigravity built-in browser & native MCP tools'],
+          ],
+          all: [
+            [true, 'Coding, file edits, refactoring & bug fixes'],
+            [true, 'Heavy multi-file & cross-repo exploration'],
+            [true, 'Writing, translation, planning & long answers'],
+            [false, 'Only native Antigravity tools & quick confirmations stay local'],
+          ],
+        },
+        installTitle: 'Install in One Command',
+        installDesc: 'Built for macOS, Windows, and Linux with in-pane version checks and updates.',
         copy: 'Copy',
         copied: 'Copied',
-        featTitle: 'Key Features',
-        f1t: 'One-Click Toggle & 3-Level Scope',
-        f1d: 'Switch Auto-Delegation ON/OFF and choose Code Only, Standard, or Max Save right in the side pane without dirtying git.',
-        f2t: 'DeepSeek-First & Dynamic Models',
-        f2d: 'Save Antigravity & OpenCode Go quota with Free → Go → Pro escalation, or select any model from local opencode models.',
-        f3t: 'Zero-Dep Live Session Sync',
-        f3d: 'Reads local opencode.db via built-in node:sqlite every 2.5s with expandable tool steps and 90s+ stall alerts.',
-        f4t: 'Usage Analytics & Donut Chart',
-        f4d: 'Interactive SVG model usage donut chart, daily activity chart, and collapsible Free / Go / API model groups.',
+        s1t: '1. Run the installer',
+        s1d: 'Clones into ~/.gemini/config/plugins/opencode and checks local prerequisites.',
+        s2t: '2. Allow terminal command',
+        s2d: 'Add opencode in Antigravity Settings → Terminal commands (or click Always Allow once).',
+        s3t: '3. Open the console',
+        s3d: 'Restart Antigravity if needed and open OpenCode Console in the side pane.',
+        featTitle: 'Engineered for Quota Efficiency',
+        featDesc: 'Every layer from model escalation to side-pane rendering is built for low overhead.',
+        f1t: 'DeepSeek-First Quota Ladder',
+        f1d: 'Starts on free models before stepping into OpenCode Go, or pick any custom third-party API (DeepSeek, OpenRouter, Ollama) auto-discovered via opencode models.',
+        f2t: 'Workspace-Scoped Parallel Sync',
+        f2d: 'Filters sessions strictly to your active Antigravity workspace, syncs sidebar conversation titles, and lets you switch across concurrent workers.',
+        f3t: 'Model Usage Donut & Tier Groups',
+        f3d: 'Interactive SVG donut chart for Top 5 models alongside collapsible Free / Go / API model breakdowns.',
+        f4t: 'iOS 26 Draggable Controls & i18n',
+        f4d: '1:1 draggable Liquid Glass toggle and segmented controls, live Antigravity host theme sync, and instant Chinese / English switching.',
         f5t: 'In-Pane Sign-In & Self-Update',
-        f5d: 'Check connected accounts, launch opencode auth login, check GitHub versions, and update in one click.',
-        f6t: 'Host Theme Sync & Bilingual UI',
-        f6d: 'Pure optical glass UI with iOS 26 draggable controls, automatic Antigravity light/dark sync, and instant Chinese / English toggle.',
+        f5d: 'Shows connected accounts safely, launches opencode auth login in Terminal, and pulls GitHub updates in one click without losing local state.',
+        f6t: 'Zero-Dependency Windows Support',
+        f6d: 'Uses Node.js built-in node:sqlite to query local sessions with zero external binaries required on Windows, macOS, or Linux.',
         faqTitle: 'FAQ',
         q1: 'How does it save Google Antigravity quota?',
-        a1: 'Antigravity stays slim as an orchestrator and reviewer while delegating multi-file reads, code generation, and refactoring to your local OpenCode CLI (prioritizing free DeepSeek models first).',
-        q2: 'Does it work on Windows without extra tools?',
-        a2: 'Yes. Since v1.5.0, live session sync uses Node.js built-in node:sqlite with zero external dependencies, and includes a PowerShell installer (install.ps1).',
-        q3: 'How do I update the plugin?',
-        a3: 'Click Check and Update directly inside the OpenCode Console side pane, or run git pull in ~/.gemini/config/plugins/opencode.',
+        a1: 'Antigravity stays slim as an orchestrator and reviewer while delegating multi-file reads, code generation, and debugging to local OpenCode CLI.',
+        q2: 'What happens if a free model hangs or hits rate limits?',
+        a2: 'The 90s watchdog (run-opencode.mjs) detects silence or 429/quota errors, kills the stalled process, and retries with the next fallback model automatically.',
+        q3: 'Can I use third-party API providers?',
+        a3: 'Yes. Add any provider in OpenCode, click Refresh in the side pane, and select it under the Custom API group in Preferred Model.',
+        q4: 'How do I update the plugin?',
+        a4: 'Click Check and Update directly inside the OpenCode Console side pane, or run git pull in ~/.gemini/config/plugins/opencode.',
         footRepo: 'GitHub Repository',
       },
     };
 
-    let lang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    const INSTALL_CMDS = {
+      unix: 'curl -fsSL https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.sh | bash',
+      win: 'irm https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.ps1 | iex',
+    };
 
-    function renderLang() {
+    let lang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    let activeFlow = 'ag';
+    let activeScope = 'standard';
+    let activeOs = 'unix';
+
+    function renderFlow() {
+      const [title, body] = COPY[lang].flowDetails[activeFlow];
+      document.getElementById('flowDetailTitle').textContent = title;
+      document.getElementById('flowDetailBody').textContent = body;
+      document.querySelectorAll('.flow-node').forEach((n) => {
+        n.classList.toggle('active', n.dataset.flow === activeFlow);
+      });
+    }
+
+    function renderScope() {
+      const items = COPY[lang].scopes[activeScope];
+      const list = document.getElementById('scopeList');
+      list.innerHTML = '';
+      items.forEach(([enabled, text]) => {
+        const li = document.createElement('li');
+        const dot = document.createElement('span');
+        dot.className = enabled ? 'scope-dot' : 'scope-dot off';
+        const span = document.createElement('span');
+        span.textContent = text;
+        if (!enabled) span.style.opacity = '0.55';
+        li.append(dot, span);
+        list.appendChild(li);
+      });
+      document.querySelectorAll('.scope-tab').forEach((b) => {
+        b.classList.toggle('active', b.dataset.scope === activeScope);
+      });
+    }
+
+    function renderAll() {
       const d = COPY[lang];
       document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
       document.getElementById('langToggle').textContent = d.toggle;
       document.querySelectorAll('[data-i18n]').forEach((el) => {
         const k = el.dataset.i18n;
-        if (d[k]) el.textContent = d[k];
+        if (typeof d[k] === 'string') el.textContent = d[k];
       });
+      renderFlow();
+      renderScope();
     }
 
     document.getElementById('langToggle').addEventListener('click', () => {
       lang = lang === 'zh' ? 'en' : 'zh';
-      renderLang();
+      renderAll();
     });
 
-    document.querySelectorAll('[data-copy]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const text = document.getElementById(btn.dataset.copy).textContent.trim();
-        try {
-          await navigator.clipboard.writeText(text);
-          btn.textContent = COPY[lang].copied;
-          setTimeout(() => { btn.textContent = COPY[lang].copy; }, 1600);
-        } catch {}
+    document.querySelectorAll('.flow-node').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeFlow = btn.dataset.flow;
+        renderFlow();
       });
     });
 
-    renderLang();
+    document.querySelectorAll('.scope-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeScope = btn.dataset.scope;
+        renderScope();
+      });
+    });
+
+    document.querySelectorAll('.install-tab').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeOs = btn.dataset.os;
+        document.querySelectorAll('.install-tab').forEach((b) => b.classList.toggle('active', b === btn));
+        document.getElementById('installCmd').textContent = INSTALL_CMDS[activeOs];
+      });
+    });
+
+    document.getElementById('copyInstallBtn').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const text = document.getElementById('installCmd').textContent.trim();
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = COPY[lang].copied;
+        setTimeout(() => { btn.textContent = COPY[lang].copy; }, 1600);
+      } catch {}
+    });
+
+    document.querySelectorAll('.faq-q').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        btn.closest('.faq-item').classList.toggle('open');
+      });
+    });
+
+    renderAll();
   </script>
 </body>
 </html>
