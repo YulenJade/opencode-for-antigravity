@@ -708,6 +708,48 @@
       font-size: 11px;
       color: var(--label-2);
     }
+    .parallel-tabs {
+      display: none;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 7px;
+    }
+    .parallel-tabs.show { display: flex; }
+    .worker-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      max-width: 100%;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      border: 0.5px solid var(--separator);
+      background: var(--bg-subtle);
+      color: var(--label-2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .worker-chip.active {
+      background: var(--blue-soft);
+      color: var(--accent-text);
+      border-color: transparent;
+      font-weight: 600;
+    }
+    .worker-chip .w-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+    .worker-chip .w-name {
+      max-width: 130px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
     .timeline {
       position: relative;
@@ -1269,6 +1311,7 @@
         <select id="sessionSelect" class="select-native" aria-label="Select OpenCode Session">
           <option value="">…</option>
         </select>
+        <div id="parallelTabs" class="parallel-tabs"></div>
         <div id="sessionMeta" class="session-meta tabular"></div>
         <div id="stallBanner" class="stall-banner">
           <span data-i18n="stallWarn">当前任务超过 90 秒无新进展，可能卡住</span>
@@ -1416,6 +1459,7 @@
         liveSync: '实时',
         idle: '空闲',
         running: '运行中',
+        parallelRunning: (n) => `${n} 个并行中`,
         stalled: '可能卡住',
         stallWarn: '超过 90 秒无新进展，可能卡住',
         switchGo: '切到 Go',
@@ -1516,6 +1560,7 @@
         liveSync: 'Live',
         idle: 'Idle',
         running: 'Running',
+        parallelRunning: (n) => `${n} Parallel`,
         stalled: 'Stalled',
         stallWarn: 'No progress for 90s+, may be stalled',
         switchGo: 'Switch Go',
@@ -1964,6 +2009,7 @@
       const list = $('stepList');
       const banner = $('stallBanner');
 
+      const runningCount = Number(data?.runningCount) || 0;
       state.isBusy = Boolean(data?.isBusy);
       state.stalled = Boolean(data?.stalled);
       updateStatusDot();
@@ -1972,6 +2018,11 @@
       if (state.stalled) {
         badge.classList.add('stalled');
         badge.textContent = `${dict.stalled} ${fmtDuration(data.elapsedMs)}`;
+      } else if (runningCount >= 2) {
+        badge.classList.add('running');
+        badge.textContent = data.elapsedMs
+          ? `${dict.parallelRunning(runningCount)} · ${fmtDuration(data.elapsedMs)}`
+          : dict.parallelRunning(runningCount);
       } else if (state.isBusy) {
         badge.classList.add('running');
         badge.textContent = data.elapsedMs ? `${dict.running} ${fmtDuration(data.elapsedMs)}` : dict.running;
@@ -2028,6 +2079,25 @@
             return `<option value="${esc(s.id)}" ${s.id === activeId ? 'selected' : ''}>${prefix}${esc(proj)}${title}</option>`;
           })
           .join('');
+      }
+
+      const parallelTabs = $('parallelTabs');
+      const runningSessions = sessions.filter((s) => s.isRunning);
+      if (runningSessions.length >= 2) {
+        parallelTabs.classList.add('show');
+        parallelTabs.innerHTML = runningSessions
+          .map(
+            (s, i) => `
+              <button type="button" class="worker-chip ${s.id === activeId ? 'active' : ''}" data-worker-id="${esc(s.id)}">
+                <span class="w-dot"></span>
+                <span class="w-name">#${i + 1} ${esc(s.title || s.project || dict.untitled)}</span>
+              </button>
+            `
+          )
+          .join('');
+      } else {
+        parallelTabs.classList.remove('show');
+        parallelTabs.innerHTML = '';
       }
 
       const active = sessions.find((s) => s.id === activeId) || sessions[0];
@@ -2599,6 +2669,14 @@
     $('sessionSelect').addEventListener('change', (e) => {
       state.selectingSession = false;
       state.selectedSessionId = e.target.value;
+      state.lastStepsSig = '';
+      loadLive();
+    });
+
+    $('parallelTabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-worker-id]');
+      if (!btn || btn.dataset.workerId === state.selectedSessionId) return;
+      state.selectedSessionId = btn.dataset.workerId;
       state.lastStepsSig = '';
       loadLive();
     });

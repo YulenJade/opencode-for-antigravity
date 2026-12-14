@@ -687,7 +687,7 @@ async function fetchLiveActivity(requestedSessionId = '', workspaceUris = []) {
   try {
     const rawSessions = await querySqliteJson(
       dbPath,
-      `SELECT id, title, directory, model, cost,
+      `SELECT id, project_id, title, directory, model, cost,
               (tokens_input + tokens_output + tokens_reasoning + tokens_cache_read + tokens_cache_write) AS total_tokens,
               summary_files, summary_additions, summary_deletions,
               time_created, time_updated, time_busy, time_idle
@@ -697,11 +697,22 @@ async function fetchLiveActivity(requestedSessionId = '', workspaceUris = []) {
        LIMIT 40;`
     );
 
-    const filteredRows = workspacePaths.length
-      ? rawSessions.filter((s) => isDirWithinWorkspaces(s.directory, workspacePaths))
-      : rawSessions;
+    let filteredRows = rawSessions;
+    if (workspacePaths.length) {
+      const matchedProjectIds = new Set(
+        rawSessions
+          .filter((s) => isDirWithinWorkspaces(s.directory, workspacePaths))
+          .map((s) => s.project_id)
+          .filter(Boolean)
+      );
+      filteredRows = rawSessions.filter(
+        (s) =>
+          isDirWithinWorkspaces(s.directory, workspacePaths) ||
+          (s.project_id && matchedProjectIds.has(s.project_id))
+      );
+    }
 
-    const sessions = filteredRows.slice(0, 6).map((s) => {
+    const sessions = filteredRows.slice(0, 8).map((s) => {
       const timeBusy = num(s.time_busy);
       const timeIdle = num(s.time_idle);
       const timeUpdated = num(s.time_updated);
@@ -754,7 +765,8 @@ async function fetchLiveActivity(requestedSessionId = '', workspaceUris = []) {
       activeSession.isRunning = true;
     }
 
-    const isBusy = sessions.some((s) => s.isRunning);
+    const runningCount = sessions.filter((s) => s.isRunning).length;
+    const isBusy = runningCount > 0;
     const lastStepTs = steps[0]?.timeUpdated || activeSession?.timeUpdated || 0;
     const elapsedMs =
       activeSession?.isRunning && activeSession.timeBusy
@@ -767,6 +779,7 @@ async function fetchLiveActivity(requestedSessionId = '', workspaceUris = []) {
       ok: true,
       available: true,
       isBusy,
+      runningCount,
       stalled,
       elapsedMs,
       silentMs,
