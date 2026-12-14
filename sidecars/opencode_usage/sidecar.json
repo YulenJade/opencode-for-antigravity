@@ -1,0 +1,21 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "on-failure",
+  "display_name": "OpenCode 用量",
+  "description": "Live dashboard for local OpenCode CLI token usage, Free vs Go model breakdown, and quick access to the OpenCode Go console.",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "OpenCode 用量",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "OpenCode 用量"
+      }
+    ]
+  }
+}

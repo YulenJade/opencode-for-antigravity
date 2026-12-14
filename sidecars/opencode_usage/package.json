@@ -1,0 +1,6 @@
+{
+  "name": "opencode_usage",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "OpenCode usage dashboard sidecar"
+}

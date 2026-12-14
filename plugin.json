@@ -1,0 +1,12 @@
+{
+  "name": "opencode",
+  "displayName": "OpenCode",
+  "version": "1.0.0",
+  "logo": "assets/logo.png",
+  "description": "Orchestrate local OpenCode CLI models with quota-saving delegation and a live side-pane usage dashboard.",
+  "suggestedPrompts": [
+    "查看当前 OpenCode 用量统计",
+    "用 OpenCode 免费模型帮我分析当前项目结构",
+    "列出当前 OpenCode 可用模型"
+  ]
+}

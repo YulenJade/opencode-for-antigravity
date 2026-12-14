@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OpenCode 用量</title>
+    <style>
+      :root {
+        --bg: #ffffff;
+        --surface: #f6f7f9;
+        --border: #e5e7eb;
+        --text: #111827;
+        --muted: #6b7280;
+        --accent: #2563eb;
+        --free: #10b981;
+        --go: #3b82f6;
+        --api: #f59e0b;
+        --danger: #ef4444;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111317;
+          --surface: #1a1d24;
+          --border: #2a2f3a;
+          --text: #f3f4f6;
+          --muted: #9ca3af;
+          --accent: #60a5fa;
+          --free: #34d399;
+          --go: #60a5fa;
+          --api: #fbbf24;
+          --danger: #f87171;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 14px;
+        background: var(--bg);
+        color: var(--text);
+        font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .title {
+        font-size: 15px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .btn {
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        border-radius: 6px;
+        padding: 4px 10px;
+        font-size: 12px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .btn:hover {
+        border-color: var(--accent);
+      }
+      .btn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .ranges {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 12px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+      }
+      .card-label {
+        font-size: 11px;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+      .card-value {
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+      .card-sub {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .section {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+      }
+      .section-title {
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .bar {
+        display: flex;
+        height: 8px;
+        border-radius: 999px;
+        overflow: hidden;
+        background: var(--border);
+        margin-bottom: 8px;
+      }
+      .bar-seg {
+        height: 100%;
+      }
+      .legend {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        display: inline-block;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      th {
+        text-align: left;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        padding: 4px 4px 6px;
+        border-bottom: 1px solid var(--border);
+      }
+      th.num,
+      td.num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      td {
+        padding: 6px 4px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: middle;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      .badge {
+        display: inline-block;
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 600;
+        margin-right: 4px;
+      }
+      .badge-free {
+        background: rgba(16, 185, 129, 0.16);
+        color: var(--free);
+      }
+      .badge-go {
+        background: rgba(59, 130, 246, 0.16);
+        color: var(--go);
+      }
+      .badge-api {
+        background: rgba(245, 158, 11, 0.16);
+        color: var(--api);
+      }
+      .model-name {
+        font-weight: 500;
+        word-break: break-all;
+      }
+      .activity-bars {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        height: 54px;
+        padding-top: 6px;
+      }
+      .act-col {
+        flex: 1;
+        min-width: 18px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+      .act-bar {
+        width: 100%;
+        max-width: 28px;
+        background: var(--go);
+        border-radius: 3px 3px 0 0;
+        min-height: 3px;
+      }
+      .act-label {
+        font-size: 10px;
+        color: var(--muted);
+      }
+      .footer {
+        font-size: 11px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .empty {
+        color: var(--muted);
+        text-align: center;
+        padding: 16px 0;
+        font-size: 12px;
+      }
+      .error {
+        color: var(--danger);
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        border-radius: 8px;
+        padding: 10px 12px;
+        margin-bottom: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="title">OpenCode 用量</div>
+      <div class="actions">
+        <button id="refreshBtn" class="btn" type="button">刷新</button>
+        <a class="btn" href="https://opencode.ai" target="_blank" rel="noopener noreferrer">
+          Go 控制台 ↗
+        </a>
+      </div>
+    </div>
+
+    <div class="ranges" id="ranges">
+      <button class="btn" data-range="today" type="button">今日</button>
+      <button class="btn active" data-range="7d" type="button">近 7 天</button>
+      <button class="btn" data-range="30d" type="button">近 30 天</button>
+      <button class="btn" data-range="all" type="button">全部</button>
+    </div>
+
+    <div id="errorBox" class="error" style="display: none"></div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="card-label">调用步数 (Steps)</div>
+        <div class="card-value" id="kpiSteps">-</div>
+        <div class="card-sub" id="kpiSessions">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">总 Token</div>
+        <div class="card-value" id="kpiTokens">-</div>
+        <div class="card-sub" id="kpiIo">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">省额度占比 (Free / Go)</div>
+        <div class="card-value" id="kpiFreePct">-</div>
+        <div class="card-sub" id="kpiTierSteps">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">独立 API 费用</div>
+        <div class="card-value" id="kpiCost">-</div>
+        <div class="card-sub">Go / Free 计费为 $0</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title"><span>额度层级分布（按调用步数）</span></div>
+      <div class="bar" id="tierBar"></div>
+      <div class="legend" id="tierLegend"></div>
+    </div>
+
+    <div class="section" id="activitySection" style="display: none">
+      <div class="section-title"><span>每日活跃步数</span></div>
+      <div class="activity-bars" id="activityBars"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>模型明细</span>
+        <span style="font-weight: 400; color: var(--muted)" id="modelCount"></span>
+      </div>
+      <div id="modelTableWrap"></div>
+    </div>
+
+    <div class="footer">
+      <span id="updatedAt">加载中...</span>
+      <span>云端 5h / 周滚动剩余额度请在 Go 控制台查看</span>
+    </div>
+
+    <script>
+      let currentRange = '7d';
+
+      function fmtNum(n) {
+        if (!Number.isFinite(n)) return '0';
+        if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+        if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+        if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+        return String(Math.round(n));
+      }
+
+      function fmtCost(c) {
+        if (!Number.isFinite(c) || c === 0) return '$0.00';
+        if (c < 0.01) return '$' + c.toFixed(4);
+        return '$' + c.toFixed(2);
+      }
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function tierLabel(tier) {
+        if (tier === 'free') return '<span class="badge badge-free">Free</span>';
+        if (tier === 'go') return '<span class="badge badge-go">Go</span>';
+        return '<span class="badge badge-api">API</span>';
+      }
+
+      function render(data) {
+        const errBox = document.getElementById('errorBox');
+        if (!data || !data.ok) {
+          errBox.style.display = 'block';
+          errBox.textContent = '读取 opencode stats 失败：' + (data?.error || '未知错误');
+          return;
+        }
+        errBox.style.display = 'none';
+
+        const s = data.summary;
+        const t = data.tiers;
+        const totalSteps = t.free.steps + t.go.steps + t.api.steps;
+        const freePct = totalSteps ? Math.round((t.free.steps / totalSteps) * 100) : 0;
+        const goPct = totalSteps ? Math.round((t.go.steps / totalSteps) * 100) : 0;
+        const apiPct = totalSteps ? Math.max(0, 100 - freePct - goPct) : 0;
+
+        document.getElementById('kpiSteps').textContent = fmtNum(s.steps);
+        document.getElementById('kpiSessions').textContent =
+          `${s.sessions} 会话 · ${s.prompts} 提示`;
+        document.getElementById('kpiTokens').textContent = fmtNum(s.tokens.total);
+        document.getElementById('kpiIo').textContent =
+          `入 ${fmtNum(s.tokens.input)} / 出 ${fmtNum(s.tokens.output)} / 缓存 ${fmtNum(s.tokens.cacheRead)}`;
+        document.getElementById('kpiFreePct').textContent = `${freePct}% / ${goPct}%`;
+        document.getElementById('kpiTierSteps').textContent =
+          `Free ${fmtNum(t.free.steps)} · Go ${fmtNum(t.go.steps)} · API ${fmtNum(t.api.steps)}`;
+        document.getElementById('kpiCost').textContent = fmtCost(s.cost);
+
+        document.getElementById('tierBar').innerHTML = totalSteps
+          ? `<div class="bar-seg" style="width:${freePct}%;background:var(--free)"></div>` +
+            `<div class="bar-seg" style="width:${goPct}%;background:var(--go)"></div>` +
+            `<div class="bar-seg" style="width:${apiPct}%;background:var(--api)"></div>`
+          : '';
+
+        document.getElementById('tierLegend').innerHTML =
+          `<span class="legend-item"><span class="dot" style="background:var(--free)"></span>Free ${freePct}% (${fmtNum(t.free.totalTokens)} tok)</span>` +
+          `<span class="legend-item"><span class="dot" style="background:var(--go)"></span>Go ${goPct}% (${fmtNum(t.go.totalTokens)} tok)</span>` +
+          `<span class="legend-item"><span class="dot" style="background:var(--api)"></span>独立 API ${apiPct}% (${fmtCost(t.api.cost)})</span>`;
+
+        const actSec = document.getElementById('activitySection');
+        const acts = (data.activity || []).slice(-10);
+        if (acts.length > 0) {
+          actSec.style.display = 'block';
+          const maxSteps = Math.max(1, ...acts.map((a) => a.steps));
+          document.getElementById('activityBars').innerHTML = acts
+            .map((a) => {
+              const h = Math.max(4, Math.round((a.steps / maxSteps) * 34));
+              const label = a.date.slice(5);
+              return `<div class="act-col" title="${esc(a.date)}: ${a.steps} steps">
+                <div class="act-bar" style="height:${h}px"></div>
+                <div class="act-label">${esc(label)}</div>
+              </div>`;
+            })
+            .join('');
+        } else {
+          actSec.style.display = 'none';
+        }
+
+        const models = data.models || [];
+        document.getElementById('modelCount').textContent = `${models.length} 个模型`;
+        const wrap = document.getElementById('modelTableWrap');
+        if (!models.length) {
+          wrap.innerHTML = '<div class="empty">该时间范围内暂无 OpenCode 调用记录</div>';
+        } else {
+          wrap.innerHTML = `<table>
+            <thead>
+              <tr>
+                <th>模型</th>
+                <th class="num">步数</th>
+                <th class="num">Token</th>
+                <th class="num">费用</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${models
+                .map(
+                  (m) => `<tr>
+                <td>${tierLabel(m.tier)}<span class="model-name">${esc(m.id)}</span></td>
+                <td class="num">${fmtNum(m.steps)}</td>
+                <td class="num">${fmtNum(m.totalTokens)}</td>
+                <td class="num">${m.cost > 0 ? fmtCost(m.cost) : '-'}</td>
+              </tr>`
+                )
+                .join('')}
+            </tbody>
+          </table>`;
+        }
+
+        const dt = new Date(data.updatedAt || Date.now());
+        document.getElementById('updatedAt').textContent =
+          '更新于 ' + dt.toLocaleTimeString('zh-CN', { hour12: false });
+      }
+
+      async function load(range, refresh = false) {
+        currentRange = range;
+        document.querySelectorAll('#ranges .btn').forEach((b) => {
+          b.classList.toggle('active', b.dataset.range === range);
+        });
+        const btn = document.getElementById('refreshBtn');
+        btn.textContent = '刷新中...';
+        btn.disabled = true;
+        try {
+          const url = `/api/stats?range=${encodeURIComponent(range)}${refresh ? '&refresh=1' : ''}`;
+          const res = await fetch(url);
+          const json = await res.json();
+          render(json);
+        } catch (err) {
+          render({ ok: false, error: err?.message || String(err) });
+        } finally {
+          btn.textContent = '刷新';
+          btn.disabled = false;
+        }
+      }
+
+      document.getElementById('ranges').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-range]');
+        if (btn) load(btn.dataset.range, false);
+      });
+      document.getElementById('refreshBtn').addEventListener('click', () => {
+        load(currentRange, true);
+      });
+
+      load('7d', false);
+    </script>
+  </body>
+</html>
