@@ -1,7 +1,7 @@
 {
   "name": "opencode",
   "displayName": "OpenCode",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "logo": "assets/logo.png",
   "description": "Control local OpenCode auto-delegation, monitor live OpenCode sessions, and inspect usage statistics in Antigravity.",
   "suggestedPrompts": [
