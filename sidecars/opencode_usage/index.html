@@ -1630,9 +1630,11 @@
       selectedSessionId: '',
       selectingSession: false,
       lastSessionsSig: '',
+      lastParallelSig: '',
+      lastMetaHtml: '',
       lastStepsSig: '',
       expandedSteps: new Set(),
-      collapsedGroups: new Set(),
+      expandedGroups: new Set(),
       isBusy: false,
       stalled: false,
       liveTimer: null,
@@ -1905,10 +1907,11 @@
 
     function updateStatusDot() {
       const dot = $('statusDot');
-      dot.className = 'status-dot';
-      if (state.stalled) dot.classList.add('stalled');
-      else if (state.isBusy) dot.classList.add('busy');
-      else if (!state.autoDelegate) dot.classList.add('paused');
+      let nextClass = 'status-dot';
+      if (state.stalled) nextClass = 'status-dot stalled';
+      else if (state.isBusy) nextClass = 'status-dot busy';
+      else if (!state.autoDelegate) nextClass = 'status-dot paused';
+      if (dot.className !== nextClass) dot.className = nextClass;
     }
 
     function renderSettings() {
@@ -2015,27 +2018,29 @@
       state.stalled = Boolean(data?.stalled);
       updateStatusDot();
 
-      badge.className = 'live-badge tabular';
+      let badgeClass = 'live-badge tabular';
+      let badgeText = dict.idle;
       if (state.stalled) {
-        badge.classList.add('stalled');
-        badge.textContent = `${dict.stalled} ${fmtDuration(data.elapsedMs)}`;
+        badgeClass = 'live-badge tabular stalled';
+        badgeText = `${dict.stalled} ${fmtDuration(data.elapsedMs)}`;
       } else if (runningCount >= 2) {
-        badge.classList.add('running');
-        badge.textContent = data.elapsedMs
+        badgeClass = 'live-badge tabular running';
+        badgeText = data.elapsedMs
           ? `${dict.parallelRunning(runningCount)} · ${fmtDuration(data.elapsedMs)}`
           : dict.parallelRunning(runningCount);
       } else if (state.isBusy) {
-        badge.classList.add('running');
-        badge.textContent = data.elapsedMs ? `${dict.running} ${fmtDuration(data.elapsedMs)}` : dict.running;
-      } else {
-        badge.textContent = dict.idle;
+        badgeClass = 'live-badge tabular running';
+        badgeText = data.elapsedMs ? `${dict.running} ${fmtDuration(data.elapsedMs)}` : dict.running;
       }
+      if (badge.className !== badgeClass) badge.className = badgeClass;
+      if (badge.textContent !== badgeText) badge.textContent = badgeText;
       banner.classList.toggle('show', state.stalled);
 
       const wsTag = $('liveWorkspaceTag');
       const wsNames = Array.isArray(data?.workspaceNames) ? data.workspaceNames : [];
       const headerLabel = state.convTitle || wsNames.join(', ');
-      wsTag.textContent = headerLabel ? ` · ${headerLabel}` : '';
+      const wsText = headerLabel ? ` · ${headerLabel}` : '';
+      if (wsTag.textContent !== wsText) wsTag.textContent = wsText;
 
       if (!data?.available) {
         if (!state.selectingSession && state.lastSessionsSig !== '__nodb__') {
@@ -2085,21 +2090,28 @@
 
       const parallelTabs = $('parallelTabs');
       const runningSessions = sessions.filter((s) => s.isRunning);
-      if (runningSessions.length >= 2) {
-        parallelTabs.classList.add('show');
-        parallelTabs.innerHTML = runningSessions
-          .map(
-            (s, i) => `
-              <button type="button" class="worker-chip ${s.id === activeId ? 'active' : ''}" data-worker-id="${esc(s.id)}">
-                <span class="w-dot"></span>
-                <span class="w-name">#${i + 1} ${esc(s.title || s.project || dict.untitled)}</span>
-              </button>
-            `
-          )
-          .join('');
-      } else {
-        parallelTabs.classList.remove('show');
-        parallelTabs.innerHTML = '';
+      const parallelSig =
+        runningSessions.length >= 2
+          ? `${state.lang}|${activeId}|` + runningSessions.map((s) => `${s.id}:${s.title}`).join(';')
+          : '';
+      if (parallelSig !== state.lastParallelSig) {
+        state.lastParallelSig = parallelSig;
+        if (runningSessions.length >= 2) {
+          parallelTabs.classList.add('show');
+          parallelTabs.innerHTML = runningSessions
+            .map(
+              (s, i) => `
+                <button type="button" class="worker-chip ${s.id === activeId ? 'active' : ''}" data-worker-id="${esc(s.id)}">
+                  <span class="w-dot"></span>
+                  <span class="w-name">#${i + 1} ${esc(s.title || s.project || dict.untitled)}</span>
+                </button>
+              `
+            )
+            .join('');
+        } else {
+          parallelTabs.classList.remove('show');
+          parallelTabs.innerHTML = '';
+        }
       }
 
       const active = sessions.find((s) => s.id === activeId) || sessions[0];
@@ -2107,7 +2119,11 @@
       if (active.model) parts.push(active.model);
       if (active.totalTokens) parts.push(`${fmtNum(active.totalTokens)} tok`);
       if (active.filesChanged) parts.push(`${active.filesChanged} ${dict.filesUnit}`);
-      meta.innerHTML = `<span>${esc(parts.join(' · ') || active.project || '')}</span><span>${esc(fmtAgo(active.timeUpdated))}</span>`;
+      const metaHtml = `<span>${esc(parts.join(' · ') || active.project || '')}</span><span>${esc(fmtAgo(active.timeUpdated))}</span>`;
+      if (metaHtml !== state.lastMetaHtml) {
+        state.lastMetaHtml = metaHtml;
+        meta.innerHTML = metaHtml;
+      }
 
       const steps = data.steps || [];
       if (!steps.length) {
@@ -2123,27 +2139,61 @@
       if (stepsSig !== state.lastStepsSig) {
         const prevScrollTop = list.scrollTop;
         state.lastStepsSig = stepsSig;
-        list.innerHTML = steps
-          .map((st, idx) => {
+        const canPatchInPlace =
+          list.children.length === steps.length &&
+          list.firstElementChild?.classList?.contains('step-item');
+
+        if (canPatchInPlace) {
+          steps.forEach((st, idx) => {
+            const row = list.children[idx];
             const stepKey = `${activeId}:${st.timeUpdated}:${idx}`;
-            const expanded = state.expandedSteps.has(stepKey);
             const actionLabel = dict.actions[st.action] || st.action;
             const detail = st.detail || dict.reasoningPlaceholder;
             const full = st.fullDetail || detail;
-            return `
-              <div class="step-item ${expanded ? 'expanded' : ''}" data-step-key="${esc(stepKey)}">
-                <div class="step-head">
-                  <span class="step-ico ${st.status}">${stepIconSvg(st.action)}</span>
-                  <span class="step-tag">${esc(actionLabel)}</span>
-                  <span class="step-detail">${esc(detail)}</span>
-                  <span class="step-time">${esc(fmtAgo(st.timeUpdated))}</span>
+            const expanded = state.expandedSteps.has(stepKey);
+            if (row.dataset.stepKey !== stepKey) row.dataset.stepKey = stepKey;
+            row.classList.toggle('expanded', expanded);
+
+            const ico = row.querySelector('.step-ico');
+            const nextIcoCls = `step-ico ${st.status}`;
+            if (ico && ico.className !== nextIcoCls) ico.className = nextIcoCls;
+            if (ico && ico.dataset.act !== st.action) {
+              ico.dataset.act = st.action;
+              ico.innerHTML = stepIconSvg(st.action);
+            }
+            const tagEl = row.querySelector('.step-tag');
+            if (tagEl && tagEl.textContent !== actionLabel) tagEl.textContent = actionLabel;
+            const detEl = row.querySelector('.step-detail');
+            if (detEl && detEl.textContent !== detail) detEl.textContent = detail;
+            const timeEl = row.querySelector('.step-time');
+            const timeTxt = fmtAgo(st.timeUpdated);
+            if (timeEl && timeEl.textContent !== timeTxt) timeEl.textContent = timeTxt;
+            const fullEl = row.querySelector('.step-full');
+            if (fullEl && fullEl.textContent !== full) fullEl.textContent = full;
+          });
+        } else {
+          list.innerHTML = steps
+            .map((st, idx) => {
+              const stepKey = `${activeId}:${st.timeUpdated}:${idx}`;
+              const expanded = state.expandedSteps.has(stepKey);
+              const actionLabel = dict.actions[st.action] || st.action;
+              const detail = st.detail || dict.reasoningPlaceholder;
+              const full = st.fullDetail || detail;
+              return `
+                <div class="step-item ${expanded ? 'expanded' : ''}" data-step-key="${esc(stepKey)}">
+                  <div class="step-head">
+                    <span class="step-ico ${st.status}" data-act="${esc(st.action)}">${stepIconSvg(st.action)}</span>
+                    <span class="step-tag">${esc(actionLabel)}</span>
+                    <span class="step-detail">${esc(detail)}</span>
+                    <span class="step-time">${esc(fmtAgo(st.timeUpdated))}</span>
+                  </div>
+                  <div class="step-full">${esc(full)}</div>
                 </div>
-                <div class="step-full">${esc(full)}</div>
-              </div>
-            `;
-          })
-          .join('');
-        list.scrollTop = prevScrollTop;
+              `;
+            })
+            .join('');
+          list.scrollTop = prevScrollTop;
+        }
       }
     }
 
@@ -2348,7 +2398,7 @@
           .map((tier) => {
             const items = grouped[tier];
             const tierTok = items.reduce((s, m) => s + (m.totalTokens || 0), 0);
-            const collapsed = state.collapsedGroups.has(tier);
+            const collapsed = !state.expandedGroups.has(tier);
             const rowsHtml = items
               .map((m) => {
                 const detailLines = state.lang === 'en'
@@ -2703,12 +2753,12 @@
       const group = head.closest('.model-group[data-group-tier]');
       if (!group) return;
       const tier = group.dataset.groupTier;
-      if (state.collapsedGroups.has(tier)) {
-        state.collapsedGroups.delete(tier);
-        group.classList.remove('collapsed');
-      } else {
-        state.collapsedGroups.add(tier);
+      if (state.expandedGroups.has(tier)) {
+        state.expandedGroups.delete(tier);
         group.classList.add('collapsed');
+      } else {
+        state.expandedGroups.add(tier);
+        group.classList.remove('collapsed');
       }
     });
 
