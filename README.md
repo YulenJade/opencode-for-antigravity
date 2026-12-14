@@ -1,7 +1,7 @@
 # OpenCode for Antigravity
 
 [![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/YulenJade/opencode-for-antigravity)
-[![Version](https://img.shields.io/badge/version-v1.5.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
+[![Version](https://img.shields.io/badge/version-v1.6.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](https://github.com/YulenJade/opencode-for-antigravity)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/LICENSE)
 [![OpenCode CLI](https://img.shields.io/badge/OpenCode-CLI-111827)](https://opencode.ai)
@@ -40,8 +40,9 @@ flowchart LR
 - **Live OpenCode Session Sync & Stall Detection (`GET /api/live`)**
   - Polls local `opencode.db` in read-only mode every 2.5s (auto-pauses when hidden) to display active session status, elapsed time, and an interactive timeline of tool steps (`read` / `edit` / `write` / `shell` / `think` / `reply` — click any step to expand full details).
   - Automatically alerts when an active task has no progress for 90s+ with a one-click **Switch to Go** action.
-- **In-Pane Account Status & Quick Login (`GET /api/auth`, `POST /api/auth/login`)**
-  - Displays connected providers via `opencode auth list` (never exposes secrets) and launches `opencode auth login` directly in Terminal on macOS (or copies the command on other platforms).
+- **In-Pane Account Status, Quick Login & One-Click Self-Update (`GET /api/auth`, `GET /api/version`, `POST /api/update`)**
+  - Displays connected providers via `opencode auth list` (never exposes secrets) and launches `opencode auth login` directly in Terminal on macOS/Windows (or copies the command on Linux).
+  - View installed plugin version & git commit, check GitHub for updates with one click, and pull updates directly from inside the side pane while preserving local settings.
 - **Apple Liquid Glass UI, Host Theme Sync & Bilingual (`中文` / `EN`)**
   - Sticky Liquid Glass navigation header with official OpenCode icon, spring-animated sliding segmented controls, **Liquid Glass rich hover tooltips** explaining every control & metric, Screen Time-style activity chart, and skeleton loaders.
   - **Live Antigravity Host Theme Sync**: listens to Antigravity's `theme-change` CSS variables (`--background` / `--foreground`) so the side pane seamlessly matches Antigravity's own light/dark appearance even if your OS theme differs.

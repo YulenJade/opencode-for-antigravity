@@ -13,10 +13,15 @@ const LOGO_PATH = join(PLUGIN_ROOT, 'assets', 'logo.png');
 
 const STATS_CACHE_TTL_MS = 10_000;
 const MODELS_CACHE_TTL_MS = 60_000;
+const VERSION_CACHE_TTL_MS = 60_000;
 const STALL_THRESHOLD_MS = 90_000;
+const REPO_URL = 'https://github.com/YulenJade/opencode-for-antigravity';
+const REMOTE_MANIFEST_URL =
+  'https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/plugin.json';
 
 const statsCache = new Map();
 let modelsCache = { ts: 0, data: null };
+let versionCache = { ts: 0, data: null };
 let nodeSqliteMod = undefined; // lazy-loaded node:sqlite (Node 22.5+)
 
 async function getNodeSqlite() {
@@ -750,6 +755,182 @@ async function fetchLiveActivity(requestedSessionId = '') {
   }
 }
 
+function compareSemver(a, b) {
+  const pa = String(a || '0.0.0').replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
+  const pb = String(b || '0.0.0').replace(/^v/, '').split('.').map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length, 3); i++) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va > vb) return 1;
+    if (va < vb) return -1;
+  }
+  return 0;
+}
+
+function readLocalPluginInfo() {
+  let version = '0.0.0';
+  let displayName = 'OpenCode';
+  try {
+    const manifest = JSON.parse(readFileSync(join(PLUGIN_ROOT, 'plugin.json'), 'utf-8'));
+    if (manifest?.version) version = String(manifest.version);
+    if (manifest?.displayName) displayName = String(manifest.displayName);
+  } catch {
+    // ignore missing manifest
+  }
+
+  const canGitUpdate = existsSync(join(PLUGIN_ROOT, '.git'));
+  let commit = '';
+  let dirty = false;
+  if (canGitUpdate) {
+    try {
+      commit = execFileSync('git', ['-C', PLUGIN_ROOT, 'rev-parse', '--short', 'HEAD'], {
+        encoding: 'utf-8',
+        timeout: 4_000,
+        env: buildEnv(),
+      }).trim();
+      const status = execFileSync('git', ['-C', PLUGIN_ROOT, 'status', '--porcelain'], {
+        encoding: 'utf-8',
+        timeout: 4_000,
+        env: buildEnv(),
+      }).trim();
+      dirty = status.length > 0;
+    } catch {
+      // git unavailable or unreadable
+    }
+  }
+
+  return { version, displayName, canGitUpdate, commit, dirty };
+}
+
+async function checkPluginVersion(checkRemote = false, force = false) {
+  const now = Date.now();
+  const local = readLocalPluginInfo();
+
+  if (!checkRemote) {
+    const cachedRemote = versionCache.data;
+    const latestVersion = cachedRemote?.latestVersion || '';
+    return {
+      ok: true,
+      currentVersion: local.version,
+      latestVersion,
+      hasUpdate: Boolean(latestVersion && compareSemver(latestVersion, local.version) > 0),
+      commit: local.commit,
+      dirty: local.dirty,
+      canGitUpdate: local.canGitUpdate,
+      repoUrl: REPO_URL,
+      releaseUrl: `${REPO_URL}/releases`,
+      checkedAt: cachedRemote?.checkedAt || 0,
+    };
+  }
+
+  if (!force && versionCache.data && now - versionCache.ts < VERSION_CACHE_TTL_MS) {
+    return {
+      ...versionCache.data,
+      currentVersion: local.version,
+      commit: local.commit,
+      dirty: local.dirty,
+      canGitUpdate: local.canGitUpdate,
+      hasUpdate: Boolean(
+        versionCache.data.latestVersion &&
+          compareSemver(versionCache.data.latestVersion, local.version) > 0
+      ),
+    };
+  }
+
+  let latestVersion = '';
+  let remoteError = '';
+  try {
+    const res = await fetch(REMOTE_MANIFEST_URL, {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const remoteManifest = await res.json();
+    if (remoteManifest?.version) {
+      latestVersion = String(remoteManifest.version);
+    }
+  } catch (err) {
+    remoteError = err?.message || String(err);
+  }
+
+  const result = {
+    ok: !remoteError,
+    currentVersion: local.version,
+    latestVersion,
+    hasUpdate: Boolean(latestVersion && compareSemver(latestVersion, local.version) > 0),
+    commit: local.commit,
+    dirty: local.dirty,
+    canGitUpdate: local.canGitUpdate,
+    repoUrl: REPO_URL,
+    releaseUrl: `${REPO_URL}/releases`,
+    checkedAt: now,
+    ...(remoteError ? { error: remoteError } : {}),
+  };
+  if (!remoteError) {
+    versionCache = { ts: now, data: result };
+  }
+  return result;
+}
+
+function performPluginUpdate() {
+  const before = readLocalPluginInfo();
+  if (!before.canGitUpdate) {
+    return {
+      ok: false,
+      error: 'not_git_repo',
+      currentVersion: before.version,
+    };
+  }
+
+  try {
+    const env = { ...buildEnv(), GIT_TERMINAL_PROMPT: '0' };
+    const output = execFileSync(
+      'git',
+      ['-C', PLUGIN_ROOT, 'pull', '--ff-only', 'origin', 'main'],
+      {
+        encoding: 'utf-8',
+        timeout: 25_000,
+        env,
+      }
+    ).trim();
+
+    versionCache = { ts: 0, data: null };
+    const after = readLocalPluginInfo();
+    const updated = before.version !== after.version || before.commit !== after.commit;
+
+    let backendChanged = false;
+    if (updated && before.commit && after.commit && before.commit !== after.commit) {
+      try {
+        const changedFiles = execFileSync(
+          'git',
+          ['-C', PLUGIN_ROOT, 'diff', '--name-only', before.commit, after.commit],
+          { encoding: 'utf-8', timeout: 5_000, env }
+        );
+        backendChanged = /sidecars\/opencode_usage\/(main\.mjs|sidecar\.json)/.test(changedFiles);
+      } catch {
+        backendChanged = true;
+      }
+    }
+
+    return {
+      ok: true,
+      updated,
+      previousVersion: before.version,
+      currentVersion: after.version,
+      previousCommit: before.commit,
+      currentCommit: after.commit,
+      backendChanged,
+      output,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err?.stderr?.toString?.() || err?.message || String(err),
+      currentVersion: before.version,
+    };
+  }
+}
+
 const app = new SidecarApp();
 
 app.page('/', () => readFileSync(join(__dirname, 'index.html'), 'utf-8'));
@@ -812,6 +993,18 @@ app.api(
   },
   'GET'
 );
+
+app.api(
+  '/api/version',
+  async (data) => {
+    const check = data?.check === '1' || data?.check === 'true';
+    const force = data?.force === '1' || data?.force === 'true';
+    return await checkPluginVersion(check, force);
+  },
+  'GET'
+);
+
+app.api('/api/update', () => performPluginUpdate(), 'POST');
 
 app.api(
   '/api/stats',

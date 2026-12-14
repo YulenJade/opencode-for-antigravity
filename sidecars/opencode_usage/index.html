@@ -317,6 +317,7 @@
     .pill-btn:hover, .icon-btn:hover { background: var(--fill-hover); }
     .pill-btn.accent:hover { opacity: 0.88; }
     .pill-btn:active, .icon-btn:active { transform: scale(0.94); }
+    .pill-btn:disabled { opacity: 0.55; pointer-events: none; }
     .icon-btn.spinning svg { animation: spin 0.7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -580,6 +581,48 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+
+    /* Account & Plugin Version Row */
+    .btn-group-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .ver-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      color: var(--label);
+    }
+    .ver-pill.update {
+      background: var(--blue-soft);
+      color: var(--accent-text);
+    }
+    .ver-pill.latest {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+    .ver-sub-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 5px;
+    }
+    .ver-link {
+      font-size: 11px;
+      color: var(--accent-text);
+      text-decoration: none;
+      font-weight: 500;
+    }
+    .ver-link:hover { text-decoration: underline; }
 
     /* Auth / Account Card */
     .auth-pills {
@@ -1175,9 +1218,9 @@
       </div>
     </section>
 
-    <!-- 2. Account & Quick Login -->
+    <!-- 2. Account & Plugin Version -->
     <div class="section-header">
-      <span class="section-title" data-i18n="secAccount">账号与登录</span>
+      <span class="section-title" data-i18n="secAccount">账号与插件</span>
     </div>
     <section class="card">
       <div class="cell">
@@ -1189,6 +1232,23 @@
             </div>
           </div>
           <button id="loginBtn" class="pill-btn accent" data-i18n="loginBtn" data-tip-key="loginBtn">登录 / 切换</button>
+        </div>
+      </div>
+
+      <div class="cell">
+        <div class="row-between">
+          <div data-tip-key="pluginVersion" style="min-width:0;">
+            <div class="cell-title" data-i18n="versionTitle">插件版本与更新</div>
+            <div class="ver-sub-row">
+              <span id="versionPill" class="ver-pill tabular">v—</span>
+              <span id="versionStatusText" class="cell-subtitle" style="margin-top:0;">…</span>
+              <a id="releaseLink" class="ver-link" href="https://github.com/YulenJade/opencode-for-antigravity/releases" target="_blank" rel="noopener noreferrer" data-i18n="changelogLink" data-tip-key="changelogLink">发行说明 ↗</a>
+            </div>
+          </div>
+          <div class="btn-group-inline">
+            <button id="checkVerBtn" class="pill-btn" data-i18n="checkVerBtn" data-tip-key="checkVerBtn">检查</button>
+            <button id="updatePluginBtn" class="pill-btn" data-i18n="updateBtn" data-tip-key="updateBtn">更新</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1329,9 +1389,25 @@
         followStrategy: '跟随策略自动选型（推荐）',
         modelsCount: (n) => `本机 ${n} 个模型`,
         primaryPrefix: '当前优先: ',
-        secAccount: '账号与登录',
+        secAccount: '账号与插件',
         authTitle: 'OpenCode 连接状态',
         loginBtn: '登录 / 切换',
+        versionTitle: '插件版本与更新',
+        changelogLink: '更新日志 ↗',
+        checkVerBtn: '检查',
+        checkingVerBtn: '检查中…',
+        updateBtn: '更新',
+        updatingBtn: '更新中…',
+        reloadBtn: '重载面板',
+        verUnchecked: '点“检查”获取 GitHub 最新版',
+        verLatest: '已是最新版本',
+        verHasUpdate: (v) => `发现新版本 v${v}`,
+        verCheckErr: '检查失败，请确认网络',
+        toastVerLatest: (v) => `当前 v${v} 已是最新版本`,
+        toastVerNew: (v) => `发现新版本 v${v}，可点“更新”一键升级`,
+        toastUpdated: (v) => `已更新至 v${v}！建议重开侧边栏以完整生效`,
+        toastAlreadyLatest: (v) => `当前 v${v} 已经是最新提交`,
+        toastUpdateNotGit: '非 Git 安装目录，请重新运行一键安装脚本更新',
         notLoggedIn: '未登录 OpenCode',
         cliMissing: '未检测到 opencode CLI',
         loginOpened: '已在终端打开 opencode auth login，完成后点刷新',
@@ -1412,9 +1488,25 @@
         followStrategy: 'Follow active strategy (Recommended)',
         modelsCount: (n) => `${n} local models`,
         primaryPrefix: 'Primary: ',
-        secAccount: 'Account & Sign-In',
+        secAccount: 'Account & Plugin',
         authTitle: 'OpenCode Connection',
         loginBtn: 'Sign In / Switch',
+        versionTitle: 'Plugin Version & Update',
+        changelogLink: 'Releases ↗',
+        checkVerBtn: 'Check',
+        checkingVerBtn: 'Checking…',
+        updateBtn: 'Update',
+        updatingBtn: 'Updating…',
+        reloadBtn: 'Reload UI',
+        verUnchecked: 'Click Check for updates',
+        verLatest: 'Up to date',
+        verHasUpdate: (v) => `v${v} available`,
+        verCheckErr: 'Update check failed',
+        toastVerLatest: (v) => `v${v} is up to date`,
+        toastVerNew: (v) => `v${v} available — click Update`,
+        toastUpdated: (v) => `Updated to v${v}! Reopen pane to apply fully`,
+        toastAlreadyLatest: (v) => `v${v} is already on the latest commit`,
+        toastUpdateNotGit: 'Not a git clone — re-run installer script to update',
         notLoggedIn: 'Not signed in',
         cliMissing: 'opencode CLI not found',
         loginOpened: 'Opened Terminal for opencode auth login',
@@ -1493,6 +1585,8 @@
       stalled: false,
       liveTimer: null,
       lastAuth: null,
+      lastVersion: null,
+      justUpdated: false,
       lastLive: null,
       lastStats: null,
     };
@@ -1751,6 +1845,7 @@
       renderSettings();
       renderModelSelect();
       if (state.lastAuth) renderAuth(state.lastAuth);
+      if (state.lastVersion) renderVersion(state.lastVersion);
       if (state.lastLive) renderLive(state.lastLive);
       if (state.lastStats) renderStats(state.lastStats);
       requestAnimationFrame(syncAllThumbs);
@@ -2242,6 +2337,67 @@
       }
     }
 
+    function renderVersion(data) {
+      state.lastVersion = data;
+      const dict = t();
+      const pill = $('versionPill');
+      const statusEl = $('versionStatusText');
+      const updateBtn = $('updatePluginBtn');
+      const cur = data?.currentVersion ? `v${data.currentVersion}` : 'v—';
+      const commit = data?.commit ? ` · ${data.commit}` : '';
+      pill.textContent = `${cur}${commit}`;
+      pill.className = 'ver-pill tabular';
+
+      if (data?.hasUpdate && data?.latestVersion) {
+        pill.classList.add('update');
+        statusEl.textContent = dict.verHasUpdate(data.latestVersion);
+        updateBtn.classList.add('accent');
+      } else if (data?.checkedAt && data?.ok) {
+        pill.classList.add('latest');
+        statusEl.textContent = dict.verLatest;
+        updateBtn.classList.remove('accent');
+      } else if (data?.error) {
+        statusEl.textContent = dict.verCheckErr;
+        updateBtn.classList.remove('accent');
+      } else {
+        statusEl.textContent = dict.verUnchecked;
+        updateBtn.classList.remove('accent');
+      }
+
+      if (state.justUpdated) {
+        updateBtn.textContent = dict.reloadBtn;
+        updateBtn.classList.add('accent');
+      } else {
+        updateBtn.textContent = dict.updateBtn;
+      }
+    }
+
+    async function loadVersion(checkRemote = false, force = false) {
+      const checkBtn = $('checkVerBtn');
+      if (checkRemote) {
+        checkBtn.disabled = true;
+        checkBtn.textContent = t().checkingVerBtn;
+      }
+      try {
+        const data = await apiFetch(
+          `/api/version?check=${checkRemote ? '1' : '0'}&force=${force ? '1' : '0'}`
+        );
+        renderVersion(data);
+        if (checkRemote) {
+          if (!data?.ok) showToast(t().verCheckErr);
+          else if (data.hasUpdate) showToast(t().toastVerNew(data.latestVersion));
+          else showToast(t().toastVerLatest(data.currentVersion));
+        }
+      } catch {
+        if (checkRemote) showToast(t().verCheckErr);
+      } finally {
+        if (checkRemote) {
+          checkBtn.disabled = false;
+          checkBtn.textContent = t().checkVerBtn;
+        }
+      }
+    }
+
     async function loadAuth() {
       try {
         renderAuth(await apiFetch('/api/auth'));
@@ -2328,6 +2484,44 @@
       }
     });
 
+    $('checkVerBtn').addEventListener('click', () => {
+      loadVersion(true, true);
+    });
+
+    $('updatePluginBtn').addEventListener('click', async () => {
+      if (state.justUpdated) {
+        location.reload();
+        return;
+      }
+      const btn = $('updatePluginBtn');
+      btn.disabled = true;
+      btn.textContent = t().updatingBtn;
+      try {
+        const res = await apiFetch('/api/update', { method: 'POST', body: '{}' });
+        if (!res?.ok) {
+          if (res?.error === 'not_git_repo') {
+            showToast(t().toastUpdateNotGit);
+          } else {
+            showToast(t().toastFail(res?.error || 'update failed'));
+          }
+          return;
+        }
+        if (res.updated) {
+          state.justUpdated = true;
+          await loadVersion(false, false);
+          showToast(t().toastUpdated(res.currentVersion));
+        } else {
+          await loadVersion(true, true);
+          showToast(t().toastAlreadyLatest(res.currentVersion));
+        }
+      } catch (err) {
+        showToast(t().toastFail(err.message || 'error'));
+      } finally {
+        btn.disabled = false;
+        if (!state.justUpdated) btn.textContent = t().updateBtn;
+      }
+    });
+
     $('switchGoBtn').addEventListener('click', () => {
       updateSettings({ strategy: 'deepseek-go', customModel: '' }, t().toastStrat(t().stratGo));
     });
@@ -2386,7 +2580,7 @@
     $('refreshBtn').addEventListener('click', async () => {
       const btn = $('refreshBtn');
       btn.classList.add('spinning');
-      await Promise.all([loadSettings(), loadAuth(), loadModels(true), loadLive(), loadStats(true)]);
+      await Promise.all([loadSettings(), loadAuth(), loadVersion(false), loadModels(true), loadLive(), loadStats(true)]);
       setTimeout(() => btn.classList.remove('spinning'), 300);
     });
 
@@ -2454,7 +2648,11 @@
         stratPro: ['强力 Pro 策略', '直接使用 opencode-go/deepseek-v4-pro，适合复杂架构设计、大规模重构与疑难排错。'],
         customModel: ['动态指定首选模型', '自动扫描本机 opencode models 全部可用模型（按 Free/Go/API 分组）。选定后会写入 AGENTS.local.md 覆盖默认策略。'],
         authStatus: ['本地已连接账号', '通过 opencode auth list 只读获取当前登录的提供商与账号名，绝不读取或展示任何明文密钥。'],
-        loginBtn: ['一键登录 / 切换账号', 'macOS 上自动打开 Terminal 执行 opencode auth login 完成授权；其他系统自动复制登录命令。'],
+        loginBtn: ['一键登录 / 切换账号', 'macOS / Windows 上自动打开终端执行 opencode auth login；Linux 自动复制登录命令。'],
+        pluginVersion: ['当前插件版本', '显示本地 plugin.json 版本号与当前 Git 提交；可一键比对 GitHub 远端最新版本。'],
+        changelogLink: ['查看 GitHub Release', '打开浏览器查看每个版本的更新说明与安装包。'],
+        checkVerBtn: ['检查远端更新', '联网对比 GitHub main 分支最新版本号，只读检查、不会修改本地文件。'],
+        updateBtn: ['一键拉取更新', '在插件目录自动执行 git pull --ff-only origin main；保留你的本地开关与模型设置（.state.json 不受影响）。'],
         liveSync: ['实时同步开关', '开启后每 2.5 秒只读查询本地 opencode.db 刷新最新步骤；切到后台标签页时自动暂停省电。'],
         liveBadge: ['当前会话活跃状态', '显示 OpenCode 当前是否正在执行任务及已运行耗时；超过 90 秒无新进展将触发橙色预警。'],
         freeSavings: ['免费省流占比', '当前时间范围内，由免费模型（*-free / big-pickle）承担的 Token 占比，越高越省额度。'],
@@ -2478,7 +2676,11 @@
         stratPro: ['Pro Deep Strategy', 'Uses opencode-go/deepseek-v4-pro directly for complex architecture, deep debugging, and large refactors.'],
         customModel: ['Custom Primary Model', 'Auto-discovers every model from local opencode models (grouped by Free/Go/API) and syncs your pick to AGENTS.local.md.'],
         authStatus: ['Connected Accounts', 'Read-only status from opencode auth list. Secrets and tokens are never read or displayed.'],
-        loginBtn: ['Sign In / Switch Account', 'Launches Terminal with opencode auth login on macOS, or copies the command on other platforms.'],
+        loginBtn: ['Sign In / Switch Account', 'Launches Terminal with opencode auth login on macOS/Windows, or copies the command on Linux.'],
+        pluginVersion: ['Installed Plugin Version', 'Shows your local plugin.json version and git commit; compare with GitHub upstream anytime.'],
+        changelogLink: ['GitHub Releases', 'Open the releases page to view full changelogs.'],
+        checkVerBtn: ['Check for Updates', 'Checks remote plugin.json on GitHub without modifying any local files.'],
+        updateBtn: ['One-Click Update', 'Runs git pull --ff-only origin main inside the plugin folder while keeping your local preferences safe.'],
         liveSync: ['Live Polling Toggle', 'Reads local opencode.db every 2.5s in read-only mode; pauses automatically when the pane is hidden.'],
         liveBadge: ['Active Session State', 'Shows whether OpenCode is running and elapsed time; turns orange if silent for 90s+.'],
         freeSavings: ['Free Model Share', 'Percentage of tokens handled by zero-cost models (*-free / big-pickle) in this range.'],
@@ -2575,7 +2777,7 @@
 
     /* Boot */
     loadSettings().then(() => {
-      Promise.all([loadAuth(), loadModels(false), loadLive(), loadStats(false)]).then(() => {
+      Promise.all([loadAuth(), loadVersion(false), loadModels(false), loadLive(), loadStats(false)]).then(() => {
         startLiveLoop();
         requestAnimationFrame(syncAllThumbs);
       });
