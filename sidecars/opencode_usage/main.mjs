@@ -694,6 +694,8 @@ async function fetchLiveActivity(requestedSessionId = '', workspaceUris = [], co
               time_created, time_updated, time_busy, time_idle
        FROM session_v2
        WHERE time_archived IS NULL
+          OR time_updated > ${now - 30 * 60_000}
+          OR (time_busy > 0 AND time_busy >= time_idle)
        ORDER BY time_updated DESC
        LIMIT 40;`
     );
