@@ -871,6 +871,16 @@
       <div class="cell">
         <div id="strategyWrap" class="strategy-wrap">
           <div class="mini-label">
+            <span data-i18n="scopeTitle">委派范围</span>
+          </div>
+          <div id="scopeSeg" class="segmented" role="tablist" style="margin-bottom:10px;">
+            <span class="seg-thumb"></span>
+            <button data-scope="code" data-i18n="scopeCode" data-tip-key="scopeCode">仅编码</button>
+            <button data-scope="standard" class="active" data-i18n="scopeStandard" data-tip-key="scopeStandard">标准省流</button>
+            <button data-scope="all" data-i18n="scopeAll" data-tip-key="scopeAll">极限全量</button>
+          </div>
+
+          <div class="mini-label">
             <span data-i18n="strategyTitle">默认模型策略</span>
           </div>
           <div id="strategySeg" class="segmented" role="tablist">
@@ -1020,8 +1030,15 @@
         appTitle: 'OpenCode 控制台',
         secControl: '自动调度',
         autoTitle: '自动调用 OpenCode',
-        autoOnSub: '已开启：编码与重度分析自动委派给 OpenCode',
+        autoOnCode: '已开启：仅写代码与改文件自动委派给 OpenCode',
+        autoOnSub: '已开启：编码、重度分析与批处理自动委派给 OpenCode',
+        autoOnAll: '已开启（极限全量）：除反重力专属工具外全量委派',
         autoOffSub: '已暂停：仅在你明确提到 opencode 时调用',
+        scopeTitle: '委派范围',
+        scopeCode: '仅编码',
+        scopeStandard: '标准省流',
+        scopeAll: '极限全量',
+        toastScope: (s) => `委派范围：${s}`,
         strategyTitle: '默认模型策略',
         stratFree: '极省 Free',
         stratGo: '均衡 Go',
@@ -1092,8 +1109,15 @@
         appTitle: 'OpenCode Console',
         secControl: 'Auto Delegation',
         autoTitle: 'Auto-Delegate to OpenCode',
-        autoOnSub: 'Active: coding & heavy analysis route to OpenCode',
+        autoOnCode: 'Active: coding & file edits route to OpenCode',
+        autoOnSub: 'Active: coding, heavy analysis & batch tasks route to OpenCode',
+        autoOnAll: 'Active (Max Save): all general tasks route to OpenCode',
         autoOffSub: 'Paused: only invoked when you mention opencode',
+        scopeTitle: 'Delegation Scope',
+        scopeCode: 'Code Only',
+        scopeStandard: 'Standard',
+        scopeAll: 'Max Save',
+        toastScope: (s) => `Scope: ${s}`,
         strategyTitle: 'Model Strategy',
         stratFree: 'Free First',
         stratGo: 'Go Fast',
@@ -1165,6 +1189,7 @@
     const state = {
       lang: 'zh',
       autoDelegate: true,
+      scope: 'standard',
       strategy: 'deepseek-free',
       customModel: '',
       strategies: {},
@@ -1261,6 +1286,7 @@
     }
 
     function syncAllThumbs() {
+      syncSegThumb($('scopeSeg'));
       syncSegThumb($('strategySeg'));
       syncSegThumb($('rangeSeg'));
     }
@@ -1292,8 +1318,16 @@
     function renderSettings() {
       const dict = t();
       $('autoToggle').checked = state.autoDelegate;
-      $('autoSub').textContent = state.autoDelegate ? dict.autoOnSub : dict.autoOffSub;
+      const onSubMap = { code: dict.autoOnCode, standard: dict.autoOnSub, all: dict.autoOnAll };
+      $('autoSub').textContent = state.autoDelegate
+        ? (onSubMap[state.scope] || dict.autoOnSub)
+        : dict.autoOffSub;
       $('strategyWrap').classList.toggle('dimmed', !state.autoDelegate);
+
+      document.querySelectorAll('#scopeSeg button').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.scope === state.scope);
+      });
+      syncSegThumb($('scopeSeg'));
 
       document.querySelectorAll('#strategySeg button').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.strategy === state.strategy);
@@ -1565,6 +1599,7 @@
         const data = await apiFetch('/api/settings');
         if (data?.ok) {
           state.autoDelegate = Boolean(data.autoDelegate);
+          state.scope = data.scope || 'standard';
           state.strategy = data.strategy || 'deepseek-free';
           state.customModel = data.customModel || '';
           state.lang = data.lang === 'en' ? 'en' : 'zh';
@@ -1580,6 +1615,7 @@
     async function updateSettings(patch, toastMsg) {
       const prev = {
         autoDelegate: state.autoDelegate,
+        scope: state.scope,
         strategy: state.strategy,
         customModel: state.customModel,
         lang: state.lang,
@@ -1595,6 +1631,7 @@
         });
         if (!res?.ok) throw new Error(res?.error || 'error');
         state.autoDelegate = Boolean(res.autoDelegate);
+        state.scope = res.scope || state.scope;
         state.strategy = res.strategy || state.strategy;
         state.customModel = res.customModel ?? state.customModel;
         state.lang = res.lang === 'en' ? 'en' : 'zh';
@@ -1662,6 +1699,12 @@
     $('autoToggle').addEventListener('change', (e) => {
       const enabled = e.target.checked;
       updateSettings({ autoDelegate: enabled }, enabled ? t().toastAutoOn : t().toastAutoOff);
+    });
+
+    $('scopeSeg').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-scope]');
+      if (!btn || btn.dataset.scope === state.scope) return;
+      updateSettings({ scope: btn.dataset.scope }, t().toastScope(btn.textContent));
     });
 
     $('strategySeg').addEventListener('click', (e) => {
@@ -1799,6 +1842,9 @@
         refreshBtn: ['立即刷新全部数据', '重新读取本地配置、账号连接、模型列表、实时会话与用量统计。'],
         goConsole: ['OpenCode Go 网页控制台', '打开 opencode.ai 查看云端 5 小时与每周滚动额度剩余百分比。'],
         autoDelegate: ['自动调用 OpenCode', '开启后，写代码、改文件与重度多文件分析将默认派给本地 OpenCode 执行，帮你大幅节省 Antigravity 额度；日常短问答仍由反重力直接回复。'],
+        scopeCode: ['仅编码级别', '只把写代码、改文件、重构与修 Bug 派给 OpenCode；分析、写作和日常问答留在反重力。'],
+        scopeStandard: ['标准省流级别（推荐）', '把编码、改文件、重度多文件分析、日志排查与文档批处理派给 OpenCode；短问答由反重力秒回，兼顾省额度与响应速度。'],
+        scopeAll: ['极限全量级别（最省反重力额度）', '除了反重力专属工具（内置浏览器/MCP/插件配置）和一句话短确认外，连长文写作、翻译、总结、方案起草与长问答都全量派给 OpenCode。'],
         stratFree: ['极省 Free 策略', '优先使用免费的 opencode/deepseek-v4.1-flash-free，限流后依次降级到 Go Flash → DeepSeek Pro。'],
         stratGo: ['均衡 Go 策略', '优先使用 OpenCode Go 高速 opencode/deepseek-v4.1-flash，响应更稳更快，复杂任务升级 DeepSeek Pro。'],
         stratPro: ['强力 Pro 策略', '直接使用 opencode/deepseek-v4-pro，适合复杂架构设计、大规模重构与疑难排错。'],
@@ -1820,6 +1866,9 @@
         refreshBtn: ['Refresh All Data', 'Reload local settings, auth status, model list, live session, and usage stats.'],
         goConsole: ['OpenCode Go Web Console', 'Open opencode.ai to inspect cloud 5-hour and weekly rolling quota percentages.'],
         autoDelegate: ['Auto-Delegate to OpenCode', 'When ON, coding, file edits, and heavy codebase analysis route to local OpenCode CLI to save Antigravity quota. Quick Q&A stays in Antigravity.'],
+        scopeCode: ['Code Only Scope', 'Routes only coding, file edits, refactoring, and bug fixes to OpenCode. Keeps writing, analysis, and Q&A in Antigravity.'],
+        scopeStandard: ['Standard Scope (Recommended)', 'Routes coding, file edits, heavy codebase/log analysis, and batch doc tasks to OpenCode while keeping quick Q&A fast in Antigravity.'],
+        scopeAll: ['Max Save Scope (All-In)', 'Routes almost everything—including writing, translation, summaries, planning, and long answers—to OpenCode, except Antigravity-native tools.'],
         stratFree: ['Free First Strategy', 'Starts with free opencode/deepseek-v4.1-flash-free, escalating to Go Flash → DeepSeek Pro only if needed.'],
         stratGo: ['Go Fast Strategy', 'Starts with OpenCode Go opencode/deepseek-v4.1-flash for faster, steadier output, escalating to DeepSeek Pro on complex tasks.'],
         stratPro: ['Pro Deep Strategy', 'Uses opencode/deepseek-v4-pro directly for complex architecture, deep debugging, and large refactors.'],

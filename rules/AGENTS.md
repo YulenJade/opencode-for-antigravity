@@ -1,6 +1,6 @@
 # Default OpenCode Delegation Rule (Antigravity Quota-Saving + DeepSeek-First)
 
-> **Toggle Override**: If `rules/AGENTS.local.md` exists (managed by the OpenCode side-pane toggle), **always follow its `AUTO_DELEGATE` status and `PREFERRED_STRATEGY` first**. When `AUTO_DELEGATE` is `OFF`, do **not** auto-delegate to OpenCode unless the user explicitly mentions `opencode`.
+> **Toggle Override**: If `rules/AGENTS.local.md` exists (managed by the OpenCode side-pane toggle), **always follow its `AUTO_DELEGATE`, `DELEGATION_SCOPE` (`code` | `standard` | `all`), and `PREFERRED_STRATEGY` first**. When `AUTO_DELEGATE` is `OFF`, do **not** auto-delegate to OpenCode unless the user explicitly mentions `opencode`.
 
 Act as a **lightweight orchestrator and reviewer** to conserve Antigravity quota:
 

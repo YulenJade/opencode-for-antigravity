@@ -1,7 +1,7 @@
 # OpenCode for Antigravity
 
 [![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/YulenJade/opencode-for-antigravity)
-[![Version](https://img.shields.io/badge/version-v1.2.1-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
+[![Version](https://img.shields.io/badge/version-v1.2.2-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/LICENSE)
 [![OpenCode CLI](https://img.shields.io/badge/OpenCode-CLI-111827)](https://opencode.ai)
 [![Model](https://img.shields.io/badge/Strategy-DeepSeek--First-10B981)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/skills/opencode-worker/SKILL.md)
@@ -32,8 +32,9 @@ flowchart LR
 
 ## Features / 核心功能
 
-- **One-Click Auto-Delegation Toggle & Dynamic Model Picker**
+- **One-Click Auto-Delegation Toggle, 3-Level Scope & Dynamic Model Picker**
   - Toggle **自动调用 OpenCode / Auto-Delegate** ON or OFF right from the side pane. Syncs to gitignored `rules/AGENTS.local.md` without polluting your repository.
+  - Choose **3 delegation scopes**: `仅编码 / Code Only`, `标准省流 / Standard`, or `极限全量 / Max Save` (routes writing, translation, summaries, and long answers to OpenCode too).
   - Switch between `极省 Free` / `均衡 Go` / `强力 Pro`, or pick **any local model** discovered from `opencode models`.
 - **Live OpenCode Session Sync & Stall Detection (`GET /api/live`)**
   - Polls local `opencode.db` in read-only mode every 2.5s (auto-pauses when hidden) to display active session status, elapsed time, and an interactive timeline of tool steps (`read` / `edit` / `write` / `shell` / `think` / `reply` — click any step to expand full details).

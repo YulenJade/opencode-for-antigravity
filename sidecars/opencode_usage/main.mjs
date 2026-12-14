@@ -88,9 +88,28 @@ function buildEnv() {
   };
 }
 
+const SCOPES = {
+  code: {
+    id: 'code',
+    ruleText:
+      'Delegate ONLY coding, file editing, refactoring, and bug fixing tasks to `opencode run`. Keep Q&A, writing, translation, and general analysis in Antigravity.',
+  },
+  standard: {
+    id: 'standard',
+    ruleText:
+      'Automatically delegate coding, file edits, refactoring, debugging, heavy multi-file codebase/log analysis, and batch document processing to `opencode run`. Keep quick Q&A and Antigravity-native tools in Antigravity.',
+  },
+  all: {
+    id: 'all',
+    ruleText:
+      'Maximize Antigravity quota savings: automatically delegate coding, file edits, codebase/log analysis, long-form writing, translation, summarization, planning, and general long answers to `opencode run`. Only handle ultra-short confirmations or Antigravity-exclusive tools (built-in browser, MCP servers, Antigravity settings) directly.',
+  },
+};
+
 function defaultState() {
   return {
     autoDelegate: true,
+    scope: 'standard',
     strategy: 'deepseek-free',
     customModel: '',
     lang: 'zh',
@@ -102,11 +121,13 @@ function readState() {
   try {
     if (existsSync(STATE_PATH)) {
       const parsed = JSON.parse(readFileSync(STATE_PATH, 'utf-8'));
+      const scope = SCOPES[parsed?.scope] ? parsed.scope : 'standard';
       const strategy = STRATEGIES[parsed?.strategy] ? parsed.strategy : 'deepseek-free';
       const lang = parsed?.lang === 'en' ? 'en' : 'zh';
       const customModel = typeof parsed?.customModel === 'string' ? parsed.customModel.trim() : '';
       return {
         autoDelegate: typeof parsed?.autoDelegate === 'boolean' ? parsed.autoDelegate : true,
+        scope,
         strategy,
         customModel,
         lang,
@@ -121,6 +142,7 @@ function readState() {
 
 function syncLocalRule(state) {
   const strat = STRATEGIES[state.strategy] || STRATEGIES['deepseek-free'];
+  const scopeCfg = SCOPES[state.scope] || SCOPES.standard;
   const effectivePrimary = state.customModel || strat.primaryModel;
   const effectiveChain = state.customModel
     ? `${state.customModel} → ${strat.chain}`
@@ -131,22 +153,25 @@ function syncLocalRule(state) {
     ? `# OpenCode Side-Pane Local Override (Auto-Generated)
 
 AUTO_DELEGATE: ON
+DELEGATION_SCOPE: ${scopeCfg.id}
 PREFERRED_STRATEGY: ${strat.id}
 PRIMARY_MODEL: ${effectivePrimary}
 MODEL_LADDER: ${effectiveChain}
 
 The user has **enabled** automatic OpenCode delegation in the OpenCode side-pane control panel.
-- Automatically delegate coding, file edits, refactoring, debugging, and heavy multi-file analysis to \`opencode run\` using \`${effectivePrimary}\` first (escalating along \`${effectiveChain}\` only if needed).
+- Scope (\`${scopeCfg.id}\`): ${scopeCfg.ruleText}
+- Model order: use \`${effectivePrimary}\` first (escalating along \`${effectiveChain}\` only if needed).
 - Keep Antigravity's own context slim and verify outputs concisely.
 `
     : `# OpenCode Side-Pane Local Override (Auto-Generated)
 
 AUTO_DELEGATE: OFF
+DELEGATION_SCOPE: ${scopeCfg.id}
 PREFERRED_STRATEGY: ${strat.id}
 PRIMARY_MODEL: ${effectivePrimary}
 
 The user has **paused** automatic OpenCode delegation in the OpenCode side-pane control panel.
-- Do **NOT** automatically delegate tasks to OpenCode. Handle coding, edits, and analysis directly in Antigravity.
+- Do **NOT** automatically delegate tasks to OpenCode. Handle tasks directly in Antigravity.
 - Only invoke \`opencode run\` when the user explicitly asks to use \`opencode\` in their prompt (using \`${effectivePrimary}\` by default).
 `;
   writeFileSync(LOCAL_RULE_PATH, content, 'utf-8');
@@ -157,6 +182,8 @@ function saveState(patch) {
   const next = {
     autoDelegate:
       typeof patch?.autoDelegate === 'boolean' ? patch.autoDelegate : current.autoDelegate,
+    scope:
+      typeof patch?.scope === 'string' && SCOPES[patch.scope] ? patch.scope : current.scope,
     strategy:
       typeof patch?.strategy === 'string' && STRATEGIES[patch.strategy]
         ? patch.strategy
