@@ -16,6 +16,7 @@ Use this skill when acting as the coordinator/reviewer while delegating concrete
 - Keep commands simple and directly prefixed with `opencode` (avoid shell wrappers or `&&` chains) so user command approvals remain prefix-matchable.
 - Always pass `--auto` on non-interactive `opencode run` calls so OpenCode does not hang waiting for interactive permission prompts.
 - Pass `--title "<concise task or Antigravity conversation title>"` on `opencode run` calls so sessions appear cleanly named in the side-pane Live Sync instead of random snippets.
+- **Auto-Escalation on Stall / Timeout**: Prefer invoking `node ~/.gemini/config/plugins/opencode/scripts/run-opencode.mjs --title "<title>" "<prompt>"` (it reads `.state.json` live, kills any stalled run after 90s of silence or rate-limit errors, and automatically escalates to the next model in your strategy ladder). If calling `opencode run` directly, set `NotificationTimeoutSeconds: 90`—when notified, check `manage_task(status)`; if stalled with no recent progress, kill it and immediately re-run with the next fallback model (`opencode-go/deepseek-v4.1-flash` → `opencode-go/deepseek-v4-pro`).
 
 ## 2. Model Selection Policy (DeepSeek-First & Quota-Saving)
 

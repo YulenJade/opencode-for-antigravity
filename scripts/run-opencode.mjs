@@ -1,0 +1,235 @@
+#!/usr/bin/env node
+/**
+ * Smart OpenCode runner with stall detection & automatic strategy escalation.
+ * Reads ~/.gemini/config/plugins/opencode/.state.json for the live model ladder,
+ * kills stalled/rate-limited runs after --stall-sec (default 90s), and retries
+ * with the next model in the ladder.
+ */
+
+import { spawn } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir, platform } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const PLUGIN_ROOT = resolve(__dirname, '..');
+const STATE_PATH = join(PLUGIN_ROOT, '.state.json');
+
+const STRATEGY_LADDERS = {
+  'deepseek-free': [
+    'opencode/deepseek-v4.1-flash-free',
+    'opencode-go/deepseek-v4.1-flash',
+    'opencode-go/deepseek-v4-pro',
+  ],
+  'deepseek-go': [
+    'opencode-go/deepseek-v4.1-flash',
+    'opencode-go/deepseek-v4-pro',
+  ],
+  'deepseek-pro': ['opencode-go/deepseek-v4-pro'],
+};
+
+function findOpenCodeBin() {
+  const home = homedir();
+  const isWin = platform() === 'win32';
+  const localAppData = process.env.LOCALAPPDATA || join(home, 'AppData', 'Local');
+  const candidates = isWin
+    ? [
+        join(home, '.opencode', 'bin', 'opencode.exe'),
+        join(localAppData, 'Programs', 'opencode', 'opencode.exe'),
+        join(localAppData, 'opencode', 'opencode.exe'),
+        join(home, 'scoop', 'shims', 'opencode.exe'),
+      ]
+    : [
+        '/opt/homebrew/bin/opencode',
+        '/usr/local/bin/opencode',
+        join(home, '.opencode', 'bin', 'opencode'),
+        join(home, '.local', 'bin', 'opencode'),
+      ];
+  for (const p of candidates) {
+    if (existsSync(p)) return p;
+  }
+  return 'opencode';
+}
+
+function readState() {
+  try {
+    if (existsSync(STATE_PATH)) {
+      return JSON.parse(readFileSync(STATE_PATH, 'utf-8'));
+    }
+  } catch {
+    // ignore invalid state
+  }
+  return { strategy: 'deepseek-free', customModel: '' };
+}
+
+function buildLadder(explicitModel, noFallback) {
+  const st = readState();
+  const base = STRATEGY_LADDERS[st?.strategy] || STRATEGY_LADDERS['deepseek-free'];
+  const list = [];
+  if (explicitModel) list.push(explicitModel);
+  if (st?.customModel && typeof st.customModel === 'string' && st.customModel.trim()) {
+    list.push(st.customModel.trim());
+  }
+  if (!noFallback) {
+    list.push(...base);
+  }
+  // Deduplicate while preserving order
+  return [...new Set(list.filter(Boolean))];
+}
+
+function parseArgs(argv) {
+  const opts = {
+    model: '',
+    title: '',
+    worktree: '',
+    archived: false,
+    stallSec: 90,
+    maxSec: 600,
+    noFallback: false,
+    dryRun: false,
+    prompt: '',
+  };
+  const rest = [];
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if ((a === '-m' || a === '--model') && argv[i + 1]) {
+      opts.model = argv[++i];
+    } else if (a === '--title' && argv[i + 1]) {
+      opts.title = argv[++i];
+    } else if ((a === '-w' || a === '--worktree') && argv[i + 1]) {
+      opts.worktree = argv[++i];
+    } else if (a === '--archived') {
+      opts.archived = true;
+    } else if (a === '--stall-sec' && argv[i + 1]) {
+      opts.stallSec = Math.max(15, parseInt(argv[++i], 10) || 90);
+    } else if (a === '--max-sec' && argv[i + 1]) {
+      opts.maxSec = Math.max(30, parseInt(argv[++i], 10) || 600);
+    } else if (a === '--no-fallback') {
+      opts.noFallback = true;
+    } else if (a === '--dry-run') {
+      opts.dryRun = true;
+    } else {
+      rest.push(a);
+    }
+  }
+  opts.prompt = rest.join(' ').trim();
+  return opts;
+}
+
+const RATE_LIMIT_RE =
+  /(rate\s*limit|too\s*many\s*requests|\b429\b|quota\s*exceeded|overloaded|model\s*not\s*found|temporarily\s*unavailable)/i;
+
+function runAttempt(bin, model, opts) {
+  return new Promise((resolveAttempt) => {
+    const args = ['run', '--auto', '-m', model];
+    if (opts.title) args.push('--title', opts.title);
+    if (opts.worktree) args.push('-w', opts.worktree);
+    if (opts.archived) args.push('--archived');
+    args.push(opts.prompt);
+
+    const child = spawn(bin, args, {
+      cwd: process.cwd(),
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: process.env,
+    });
+
+    const startTs = Date.now();
+    let lastActivityTs = startTs;
+    let outBuf = '';
+    let errBuf = '';
+    let killedReason = '';
+
+    const onChunk = (chunk, isErr) => {
+      const s = chunk.toString('utf-8');
+      lastActivityTs = Date.now();
+      if (isErr) errBuf += s;
+      else outBuf += s;
+      if (!killedReason && RATE_LIMIT_RE.test(s)) {
+        killedReason = 'rate_limit_or_provider_error';
+        terminate();
+      }
+    };
+
+    const terminate = () => {
+      try {
+        child.kill('SIGTERM');
+      } catch {}
+      setTimeout(() => {
+        try {
+          if (!child.killed) child.kill('SIGKILL');
+        } catch {}
+      }, 2000).unref();
+    };
+
+    child.stdout.on('data', (c) => onChunk(c, false));
+    child.stderr.on('data', (c) => onChunk(c, true));
+
+    const timer = setInterval(() => {
+      const now = Date.now();
+      if (!killedReason && now - lastActivityTs >= opts.stallSec * 1000) {
+        killedReason = `stalled_${opts.stallSec}s`;
+        terminate();
+      } else if (!killedReason && now - startTs >= opts.maxSec * 1000) {
+        killedReason = `timeout_${opts.maxSec}s`;
+        terminate();
+      }
+    }, 3000);
+    timer.unref();
+
+    child.on('error', (err) => {
+      clearInterval(timer);
+      resolveAttempt({ ok: false, code: 1, reason: err.message, stdout: outBuf, stderr: errBuf });
+    });
+
+    child.on('close', (code) => {
+      clearInterval(timer);
+      const ok = !killedReason && code === 0;
+      resolveAttempt({
+        ok,
+        code: code ?? 1,
+        reason: killedReason || (code === 0 ? 'ok' : `exit_${code}`),
+        stdout: outBuf,
+        stderr: errBuf,
+      });
+    });
+  });
+}
+
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  const ladder = buildLadder(opts.model, opts.noFallback);
+
+  if (opts.dryRun) {
+    console.log(JSON.stringify({ ok: true, ladder, stallSec: opts.stallSec, maxSec: opts.maxSec }));
+    return;
+  }
+
+  if (!opts.prompt) {
+    console.error('Usage: run-opencode.mjs [--title "..."] [--stall-sec 90] "<prompt>"');
+    process.exit(2);
+  }
+
+  const bin = findOpenCodeBin();
+  for (let i = 0; i < ladder.length; i++) {
+    const model = ladder[i];
+    if (i > 0) {
+      console.error(`[opencode-watchdog] Escalating to fallback model (${i + 1}/${ladder.length}): ${model}`);
+    }
+    const res = await runAttempt(bin, model, opts);
+    if (res.ok) {
+      if (res.stdout) process.stdout.write(res.stdout);
+      if (res.stderr) process.stderr.write(res.stderr);
+      console.error(`[opencode-watchdog] Completed with model: ${model}`);
+      process.exit(0);
+    }
+    console.error(`[opencode-watchdog] Model ${model} failed (${res.reason}).`);
+    if (i === ladder.length - 1) {
+      if (res.stdout) process.stdout.write(res.stdout);
+      if (res.stderr) process.stderr.write(res.stderr);
+      process.exit(res.code || 1);
+    }
+  }
+}
+
+main();
