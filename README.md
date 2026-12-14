@@ -1,7 +1,7 @@
 # OpenCode for Antigravity
 
 [![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/YulenJade/opencode-for-antigravity)
-[![Version](https://img.shields.io/badge/version-v1.2.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
+[![Version](https://img.shields.io/badge/version-v1.2.1-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/LICENSE)
 [![OpenCode CLI](https://img.shields.io/badge/OpenCode-CLI-111827)](https://opencode.ai)
 [![Model](https://img.shields.io/badge/Strategy-DeepSeek--First-10B981)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/skills/opencode-worker/SKILL.md)
@@ -40,8 +40,9 @@ flowchart LR
   - Automatically alerts when an active task has no progress for 90s+ with a one-click **Switch to Go** action.
 - **In-Pane Account Status & Quick Login (`GET /api/auth`, `POST /api/auth/login`)**
   - Displays connected providers via `opencode auth list` (never exposes secrets) and launches `opencode auth login` directly in Terminal on macOS (or copies the command on other platforms).
-- **Apple Liquid Glass UI & Bilingual (`中文` / `EN`)**
-  - Sticky Liquid Glass navigation header with official OpenCode icon, spring-animated sliding segmented controls, Screen Time-style activity chart, skeleton loaders, light/dark mode, and accessibility fallbacks (`prefers-reduced-transparency` / `prefers-reduced-motion`).
+- **Apple Liquid Glass UI, Host Theme Sync & Bilingual (`中文` / `EN`)**
+  - Sticky Liquid Glass navigation header with official OpenCode icon, spring-animated sliding segmented controls, **Liquid Glass rich hover tooltips** explaining every control & metric, Screen Time-style activity chart, and skeleton loaders.
+  - **Live Antigravity Host Theme Sync**: listens to Antigravity's `theme-change` CSS variables (`--background` / `--foreground`) so the side pane seamlessly matches Antigravity's own light/dark appearance even if your OS theme differs.
 - **Parallel Git-Worktree Execution**
   - Run independent coding slices concurrently via `opencode run --auto --archived -w <slice>` as a quota-saving alternative to `/swarm`.
 

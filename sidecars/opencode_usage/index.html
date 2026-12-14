@@ -51,7 +51,7 @@
     }
 
     @media (prefers-color-scheme: dark) {
-      :root {
+      :root:not([data-theme="light"]) {
         --bg-grouped: #0d0d0f;
         --bg-cell: #1c1c1e;
         --bg-subtle: rgba(118, 118, 128, 0.17);
@@ -84,6 +84,45 @@
       }
     }
 
+    /* Host-Synced Theme Overrides (follows Antigravity appearance even if OS differs) */
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg-grouped: var(--background, #0d0d0f);
+      --bg-cell: var(--card, #1c1c1e);
+      --bg-subtle: rgba(118, 118, 128, 0.17);
+      --label: var(--foreground, #ffffff);
+      --label-2: rgba(235, 235, 245, 0.66);
+      --label-3: rgba(235, 235, 245, 0.36);
+      --separator: rgba(84, 84, 88, 0.48);
+      --fill: rgba(120, 120, 128, 0.26);
+      --fill-hover: rgba(120, 120, 128, 0.36);
+      --switch-off: #39393d;
+      --segment-track: rgba(118, 118, 128, 0.24);
+      --segment-selected: #48484a;
+      --segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.42);
+      --glass-bg: rgba(28, 28, 30, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --glass-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      --toast-bg: rgba(44, 44, 46, 0.86);
+      --accent: #0a84ff;
+      --accent-text: #409cff;
+      --green: #30d158;
+      --green-soft: rgba(48, 209, 88, 0.18);
+      --blue-soft: rgba(10, 132, 255, 0.18);
+      --orange: #ff9f0a;
+      --orange-soft: rgba(255, 159, 10, 0.2);
+      --red: #ff453a;
+      --red-soft: rgba(255, 69, 58, 0.18);
+    }
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg-grouped: var(--background, #f2f2f7);
+      --bg-cell: var(--card, #ffffff);
+      --label: var(--foreground, #000000);
+    }
+
     @media (prefers-reduced-transparency: reduce) {
       :root {
         --glass-bg: var(--bg-cell);
@@ -102,12 +141,13 @@
 
     body {
       font-family: var(--font);
-      background: var(--bg-grouped);
-      color: var(--label);
+      background: var(--bg-grouped) !important;
+      color: var(--label) !important;
       font-size: 13px;
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
       padding: 0 0 28px;
+      transition: background-color 0.22s ease, color 0.22s ease;
     }
 
     .tabular { font-variant-numeric: tabular-nums; }
@@ -745,12 +785,51 @@
       text-overflow: ellipsis;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Functional Layer: Liquid Glass Rich Hover Tooltip */
+    .hover-tip {
+      position: fixed;
+      top: 0;
+      left: 0;
+      max-width: min(260px, calc(100vw - 20px));
+      padding: 8px 11px;
+      border-radius: 11px;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: saturate(190%) blur(22px);
+      backdrop-filter: saturate(190%) blur(22px);
+      border: 0.5px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), 0 10px 28px rgba(0, 0, 0, 0.18);
+      color: var(--label);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px) scale(0.97);
+      transition: opacity 0.16s ease, transform 0.2s var(--ease-spring);
+      z-index: 40;
+    }
+    .hover-tip.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    .hover-tip-title {
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--label);
+      margin-bottom: 3px;
+    }
+    .hover-tip-body {
+      font-size: 11px;
+      line-height: 1.45;
+      color: var(--label-2);
+      white-space: pre-line;
+    }
+    [data-tip-key], [data-tip-text] { cursor: help; }
+    button[data-tip-key], a[data-tip-key], label[data-tip-key], select[data-tip-key] { cursor: pointer; }
   </style>
 </head>
 <body>
   <div class="topbar-shell">
     <header class="topbar">
-      <div class="brand">
+      <div class="brand" data-tip-key="brandStatus">
         <div class="logo-wrap">
           <img class="logo-img" src="/logo.png" alt="OpenCode" onerror="this.style.display='none'" />
           <span id="statusDot" class="status-dot"></span>
@@ -758,14 +837,14 @@
         <h1 data-i18n="appTitle">OpenCode 控制台</h1>
       </div>
       <div class="topbar-actions">
-        <button id="langBtn" class="pill-btn" title="Switch Language">EN</button>
-        <button id="refreshBtn" class="icon-btn" aria-label="Refresh">
+        <button id="langBtn" class="pill-btn" data-tip-key="langBtn">EN</button>
+        <button id="refreshBtn" class="icon-btn" aria-label="Refresh" data-tip-key="refreshBtn">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-2.64-6.36" />
             <polyline points="21 3 21 9 15 9" />
           </svg>
         </button>
-        <a class="pill-btn accent" href="https://opencode.ai" target="_blank" rel="noopener noreferrer">Go ↗</a>
+        <a class="pill-btn accent" href="https://opencode.ai" target="_blank" rel="noopener noreferrer" data-tip-key="goConsole">Go ↗</a>
       </div>
     </header>
   </div>
@@ -776,7 +855,7 @@
       <span class="section-title" data-i18n="secControl">自动调度</span>
     </div>
     <section class="card">
-      <div class="cell">
+      <div class="cell" data-tip-key="autoDelegate">
         <div class="row-between">
           <div>
             <div class="cell-title" data-i18n="autoTitle">自动调用 OpenCode</div>
@@ -796,12 +875,12 @@
           </div>
           <div id="strategySeg" class="segmented" role="tablist">
             <span class="seg-thumb"></span>
-            <button data-strategy="deepseek-free" class="active" data-i18n="stratFree">极省 Free</button>
-            <button data-strategy="deepseek-go" data-i18n="stratGo">均衡 Go</button>
-            <button data-strategy="deepseek-pro" data-i18n="stratPro">强力 Pro</button>
+            <button data-strategy="deepseek-free" class="active" data-i18n="stratFree" data-tip-key="stratFree">极省 Free</button>
+            <button data-strategy="deepseek-go" data-i18n="stratGo" data-tip-key="stratGo">均衡 Go</button>
+            <button data-strategy="deepseek-pro" data-i18n="stratPro" data-tip-key="stratPro">强力 Pro</button>
           </div>
 
-          <div class="model-picker-row">
+          <div class="model-picker-row" data-tip-key="customModel">
             <div class="mini-label">
               <span data-i18n="customModelLabel">指定首选模型（可选）</span>
               <span id="modelCountHint" class="tabular"></span>
@@ -822,13 +901,13 @@
     <section class="card">
       <div class="cell">
         <div class="row-between">
-          <div>
+          <div data-tip-key="authStatus">
             <div class="cell-title" data-i18n="authTitle">OpenCode 连接状态</div>
             <div id="authPills" class="auth-pills">
               <span class="auth-chip"><span class="skel" style="width:72px;height:12px;"></span></span>
             </div>
           </div>
-          <button id="loginBtn" class="pill-btn accent" data-i18n="loginBtn">登录 / 切换</button>
+          <button id="loginBtn" class="pill-btn accent" data-i18n="loginBtn" data-tip-key="loginBtn">登录 / 切换</button>
         </div>
       </div>
     </section>
@@ -837,11 +916,11 @@
     <div class="section-header">
       <span class="section-title" data-i18n="secLive">实时同步</span>
       <div class="live-controls">
-        <label class="mini-toggle">
+        <label class="mini-toggle" data-tip-key="liveSync">
           <input id="liveSyncToggle" type="checkbox" checked />
           <span data-i18n="liveSync">实时</span>
         </label>
-        <span id="liveBadge" class="live-badge tabular">空闲</span>
+        <span id="liveBadge" class="live-badge tabular" data-tip-key="liveBadge">空闲</span>
       </div>
     </div>
     <section class="card">
@@ -863,7 +942,7 @@
     <!-- 4. Usage Analytics -->
     <div class="section-header">
       <span class="section-title" data-i18n="secUsage">用量统计</span>
-      <span id="freeSavingsBadge" class="savings-pill tabular">—</span>
+      <span id="freeSavingsBadge" class="savings-pill tabular" data-tip-key="freeSavings">—</span>
     </div>
     <div id="rangeSeg" class="segmented" role="tablist">
       <span class="seg-thumb"></span>
@@ -874,22 +953,22 @@
     </div>
 
     <div class="kpi-grid tabular">
-      <div class="kpi">
+      <div class="kpi" data-tip-key="kpiTokens">
         <div class="kpi-label" data-i18n="kpiTokens">总 Tokens</div>
         <div id="kpiTokens" class="kpi-val"><span class="skel"></span></div>
         <div id="kpiCache" class="kpi-sub">—</div>
       </div>
-      <div class="kpi">
+      <div class="kpi" data-tip-key="kpiSteps">
         <div class="kpi-label" data-i18n="kpiSteps">调用步数</div>
         <div id="kpiSteps" class="kpi-val"><span class="skel"></span></div>
         <div id="kpiSessions" class="kpi-sub">—</div>
       </div>
-      <div class="kpi">
+      <div class="kpi" data-tip-key="kpiCost">
         <div class="kpi-label" data-i18n="kpiCost">估算费用</div>
         <div id="kpiCost" class="kpi-val"><span class="skel"></span></div>
         <div id="kpiFreeRatio" class="kpi-sub">—</div>
       </div>
-      <div class="kpi">
+      <div class="kpi" data-tip-key="kpiDays">
         <div class="kpi-label" data-i18n="kpiDays">活跃天数</div>
         <div id="kpiDays" class="kpi-val"><span class="skel"></span></div>
         <div id="kpiStreak" class="kpi-sub">—</div>
@@ -899,7 +978,7 @@
     <div class="section-header">
       <span class="section-title" data-i18n="secTiers">额度层级分布</span>
     </div>
-    <section class="card">
+    <section class="card" data-tip-key="tiersCard">
       <div class="cell">
         <div id="tierBar" class="tier-bar"></div>
         <div id="tierLegend" class="tier-legend tabular"></div>
@@ -930,6 +1009,10 @@
   </main>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="hoverTip" class="hover-tip" role="tooltip" aria-hidden="true">
+    <div id="hoverTipTitle" class="hover-tip-title"></div>
+    <div id="hoverTipBody" class="hover-tip-body"></div>
+  </div>
 
   <script>
     const I18N = {
@@ -1430,8 +1513,10 @@
           .map((a) => {
             const h = Math.max(4, Math.round(((a.steps || 0) / maxSteps) * 52));
             const label = String(a.date || '').slice(5);
+            const pct = Math.round(((a.steps || 0) / maxSteps) * 100);
+            const tipBody = `${a.steps} ${dict.stepsUnit} (${pct}% ${state.lang === 'en' ? 'of peak' : '峰值占比'})`;
             return `
-              <div class="bar-col" title="${esc(a.date)}: ${a.steps} ${esc(dict.stepsUnit)}">
+              <div class="bar-col" data-tip-title="${esc(a.date)}" data-tip-text="${esc(tipBody)}">
                 <div class="bar" style="height:${h}px"></div>
                 <div class="bar-lbl">${esc(label)}</div>
               </div>
@@ -1448,18 +1533,23 @@
         modelList.innerHTML = `<div class="empty">${esc(dict.noModels)}</div>`;
       } else {
         modelList.innerHTML = models
-          .map((m) => `
-            <div class="model-row">
+          .map((m) => {
+            const detailLines = state.lang === 'en'
+              ? `Tier: ${m.tier.toUpperCase()} · ${m.steps} steps\nIn ${fmtNum(m.input)} · Out ${fmtNum(m.output)} · Cache ${fmtNum(m.cacheRead)}\nEst. cost: ${fmtCost(m.cost)}`
+              : `分层：${m.tier.toUpperCase()} · 共 ${m.steps} 步\n输入 ${fmtNum(m.input)} · 输出 ${fmtNum(m.output)} · 缓存读 ${fmtNum(m.cacheRead)}\n估算费用：${fmtCost(m.cost)}`;
+            return `
+            <div class="model-row" data-tip-title="${esc(m.key)}" data-tip-text="${esc(detailLines)}">
               <div class="model-left">
                 <span class="tier-pill ${m.tier}">${esc(m.tier)}</span>
-                <span class="model-name" title="${esc(m.key)}">${esc(m.id)}</span>
+                <span class="model-name">${esc(m.id)}</span>
               </div>
               <div class="model-right">
                 <div class="model-tok">${fmtNum(m.totalTokens)}</div>
                 <div class="model-sub">${m.steps} ${esc(dict.stepsUnit)} · ${fmtCost(m.cost)}</div>
               </div>
             </div>
-          `)
+          `;
+          })
           .join('');
       }
 
@@ -1657,6 +1747,169 @@
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && state.liveSync) loadLive();
     });
+
+    /* Host Theme Synchronization (Follows Antigravity Appearance) */
+    const colorProbe = document.createElement('span');
+    colorProbe.style.display = 'none';
+    document.body.appendChild(colorProbe);
+
+    function parseRgbLuminance(cssColor) {
+      if (!cssColor) return null;
+      colorProbe.style.color = '';
+      colorProbe.style.color = cssColor;
+      const computed = getComputedStyle(colorProbe).color;
+      const m = computed.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+      if (!m) return null;
+      const r = Number(m[1]) / 255;
+      const g = Number(m[2]) / 255;
+      const b = Number(m[3]) / 255;
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+
+    function syncHostTheme(vars) {
+      const rootStyle = getComputedStyle(document.documentElement);
+      const bg =
+        vars?.['--background'] ||
+        vars?.['--bg'] ||
+        rootStyle.getPropertyValue('--background').trim();
+      const lum = parseRgbLuminance(bg);
+      if (lum !== null) {
+        document.documentElement.dataset.theme = lum < 0.45 ? 'dark' : 'light';
+      }
+    }
+
+    window.addEventListener('message', (event) => {
+      if (event.data?.type === 'theme-change') {
+        const vars = event.data.payload?.cssVariables || {};
+        requestAnimationFrame(() => syncHostTheme(vars));
+      }
+    });
+
+    new MutationObserver(() => syncHostTheme()).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['style'],
+    });
+    syncHostTheme();
+
+    /* Liquid Glass Rich Hover Tooltip */
+    const TIPS = {
+      zh: {
+        brandStatus: ['OpenCode 运行状态', '绿点：自动委派待命中\n蓝点：OpenCode 正在执行任务\n橙点：超过 90 秒无新进展（可能卡住）\n灰点：已暂停自动委派'],
+        langBtn: ['切换界面语言', '在中文与 English 之间一键切换，设置会自动保存。'],
+        refreshBtn: ['立即刷新全部数据', '重新读取本地配置、账号连接、模型列表、实时会话与用量统计。'],
+        goConsole: ['OpenCode Go 网页控制台', '打开 opencode.ai 查看云端 5 小时与每周滚动额度剩余百分比。'],
+        autoDelegate: ['自动调用 OpenCode', '开启后，写代码、改文件与重度多文件分析将默认派给本地 OpenCode 执行，帮你大幅节省 Antigravity 额度；日常短问答仍由反重力直接回复。'],
+        stratFree: ['极省 Free 策略', '优先使用免费的 opencode/deepseek-v4.1-flash-free，限流后依次降级到 Go Flash → DeepSeek Pro。'],
+        stratGo: ['均衡 Go 策略', '优先使用 OpenCode Go 高速 opencode/deepseek-v4.1-flash，响应更稳更快，复杂任务升级 DeepSeek Pro。'],
+        stratPro: ['强力 Pro 策略', '直接使用 opencode/deepseek-v4-pro，适合复杂架构设计、大规模重构与疑难排错。'],
+        customModel: ['动态指定首选模型', '自动扫描本机 opencode models 全部可用模型（按 Free/Go/API 分组）。选定后会写入 AGENTS.local.md 覆盖默认策略。'],
+        authStatus: ['本地已连接账号', '通过 opencode auth list 只读获取当前登录的提供商与账号名，绝不读取或展示任何明文密钥。'],
+        loginBtn: ['一键登录 / 切换账号', 'macOS 上自动打开 Terminal 执行 opencode auth login 完成授权；其他系统自动复制登录命令。'],
+        liveSync: ['实时同步开关', '开启后每 2.5 秒只读查询本地 opencode.db 刷新最新步骤；切到后台标签页时自动暂停省电。'],
+        liveBadge: ['当前会话活跃状态', '显示 OpenCode 当前是否正在执行任务及已运行耗时；超过 90 秒无新进展将触发橙色预警。'],
+        freeSavings: ['免费省流占比', '当前时间范围内，由免费模型（*-free / big-pickle）承担的 Token 占比，越高越省额度。'],
+        kpiTokens: ['总 Tokens 消耗', '包含输入、输出、推理（Reasoning）以及缓存读写在内的全部本地 Token 统计。'],
+        kpiSteps: ['调用步数与会话数', '统计所选时间范围内 OpenCode 执行的工具调用总步数、会话总数与提问次数。'],
+        kpiCost: ['本地估算费用', '由 opencode stats 按模型单价估算的累计费用；Free 模型与 Go 会员订阅内调用通常为 $0.00。'],
+        kpiDays: ['活跃天数与连续打卡', '统计所选时间范围内的使用天数及当前连续使用天数。'],
+        tiersCard: ['额度层级分布', '绿色 = 免费模型（Free）\n蓝色 = OpenCode Go 订阅模型\n橙色 = 自有付费 API（如独立 DeepSeek Key）'],
+      },
+      en: {
+        brandStatus: ['OpenCode Live Status', 'Green: Auto-delegation ready\nBlue: OpenCode actively running\nOrange: 90s+ without progress (possibly stalled)\nGray: Auto-delegation paused'],
+        langBtn: ['Switch UI Language', 'Toggle between English and Chinese (saved automatically).'],
+        refreshBtn: ['Refresh All Data', 'Reload local settings, auth status, model list, live session, and usage stats.'],
+        goConsole: ['OpenCode Go Web Console', 'Open opencode.ai to inspect cloud 5-hour and weekly rolling quota percentages.'],
+        autoDelegate: ['Auto-Delegate to OpenCode', 'When ON, coding, file edits, and heavy codebase analysis route to local OpenCode CLI to save Antigravity quota. Quick Q&A stays in Antigravity.'],
+        stratFree: ['Free First Strategy', 'Starts with free opencode/deepseek-v4.1-flash-free, escalating to Go Flash → DeepSeek Pro only if needed.'],
+        stratGo: ['Go Fast Strategy', 'Starts with OpenCode Go opencode/deepseek-v4.1-flash for faster, steadier output, escalating to DeepSeek Pro on complex tasks.'],
+        stratPro: ['Pro Deep Strategy', 'Uses opencode/deepseek-v4-pro directly for complex architecture, deep debugging, and large refactors.'],
+        customModel: ['Custom Primary Model', 'Auto-discovers every model from local opencode models (grouped by Free/Go/API) and syncs your pick to AGENTS.local.md.'],
+        authStatus: ['Connected Accounts', 'Read-only status from opencode auth list. Secrets and tokens are never read or displayed.'],
+        loginBtn: ['Sign In / Switch Account', 'Launches Terminal with opencode auth login on macOS, or copies the command on other platforms.'],
+        liveSync: ['Live Polling Toggle', 'Reads local opencode.db every 2.5s in read-only mode; pauses automatically when the pane is hidden.'],
+        liveBadge: ['Active Session State', 'Shows whether OpenCode is running and elapsed time; turns orange if silent for 90s+.'],
+        freeSavings: ['Free Model Share', 'Percentage of tokens handled by zero-cost models (*-free / big-pickle) in this range.'],
+        kpiTokens: ['Total Tokens', 'Combined input, output, reasoning, and cache read/write tokens recorded locally.'],
+        kpiSteps: ['Steps & Sessions', 'Total tool/agent execution steps, session count, and prompts in the selected range.'],
+        kpiCost: ['Estimated Cost', 'Estimated API cost from opencode stats. Free models and OpenCode Go quota typically report $0.00.'],
+        kpiDays: ['Active Days & Streak', 'Days with recorded OpenCode usage and current consecutive-day streak.'],
+        tiersCard: ['Tier Breakdown', 'Green = Free models\nBlue = OpenCode Go subscription\nOrange = Custom paid API keys'],
+      },
+    };
+
+    const hoverTipEl = $('hoverTip');
+    const hoverTipTitle = $('hoverTipTitle');
+    const hoverTipBody = $('hoverTipBody');
+    let tipTimer = null;
+    let activeTipTarget = null;
+
+    function positionTooltip(target) {
+      const rect = target.getBoundingClientRect();
+      const tipRect = hoverTipEl.getBoundingClientRect();
+      const pad = 10;
+      let left = rect.left + rect.width / 2 - tipRect.width / 2;
+      left = Math.max(pad, Math.min(window.innerWidth - tipRect.width - pad, left));
+      let top = rect.top - tipRect.height - 8;
+      if (top < 54) {
+        top = rect.bottom + 8;
+      }
+      if (top + tipRect.height > window.innerHeight - pad) {
+        top = Math.max(pad, window.innerHeight - tipRect.height - pad);
+      }
+      hoverTipEl.style.left = `${Math.round(left)}px`;
+      hoverTipEl.style.top = `${Math.round(top)}px`;
+    }
+
+    function showTooltipFor(target) {
+      let title = '';
+      let body = '';
+      if (target.dataset.tipKey) {
+        const entry = (TIPS[state.lang] || TIPS.zh)[target.dataset.tipKey];
+        if (!entry) return;
+        [title, body] = entry;
+      } else if (target.dataset.tipText) {
+        title = target.dataset.tipTitle || '';
+        body = target.dataset.tipText || '';
+      } else {
+        return;
+      }
+      hoverTipTitle.textContent = title;
+      hoverTipTitle.style.display = title ? 'block' : 'none';
+      hoverTipBody.textContent = body;
+      hoverTipEl.setAttribute('aria-hidden', 'false');
+      hoverTipEl.classList.add('show');
+      positionTooltip(target);
+    }
+
+    function hideTooltip() {
+      clearTimeout(tipTimer);
+      activeTipTarget = null;
+      hoverTipEl.classList.remove('show');
+      hoverTipEl.setAttribute('aria-hidden', 'true');
+    }
+
+    document.addEventListener('mouseover', (e) => {
+      const target = e.target.closest('[data-tip-key], [data-tip-text]');
+      if (!target) {
+        if (activeTipTarget) hideTooltip();
+        return;
+      }
+      if (target === activeTipTarget) return;
+      clearTimeout(tipTimer);
+      activeTipTarget = target;
+      tipTimer = setTimeout(() => {
+        if (activeTipTarget === target) showTooltipFor(target);
+      }, 170);
+    });
+
+    document.addEventListener('mouseout', (e) => {
+      if (!activeTipTarget) return;
+      const related = e.relatedTarget?.closest?.('[data-tip-key], [data-tip-text]');
+      if (related !== activeTipTarget) hideTooltip();
+    });
+
+    window.addEventListener('scroll', hideTooltip, { passive: true });
+    document.addEventListener('pointerdown', hideTooltip);
 
     /* Boot */
     loadSettings().then(() => {
