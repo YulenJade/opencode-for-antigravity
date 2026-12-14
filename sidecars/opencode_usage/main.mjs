@@ -1,38 +1,44 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, platform } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SidecarApp } from 'sidecar_sdk';
+import { Response, SidecarApp } from 'sidecar_sdk';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(__dirname, '..', '..');
 const STATE_PATH = join(PLUGIN_ROOT, '.state.json');
 const LOCAL_RULE_PATH = join(PLUGIN_ROOT, 'rules', 'AGENTS.local.md');
-const CACHE_TTL_MS = 10_000;
+const LOGO_PATH = join(PLUGIN_ROOT, 'assets', 'logo.png');
+
+const STATS_CACHE_TTL_MS = 10_000;
+const MODELS_CACHE_TTL_MS = 60_000;
+const STALL_THRESHOLD_MS = 90_000;
+
 const statsCache = new Map();
+let modelsCache = { ts: 0, data: null };
 
 const STRATEGIES = {
   'deepseek-free': {
     id: 'deepseek-free',
-    label: '极省 Free',
+    labelZh: '极省 Free',
+    labelEn: 'Free First',
     primaryModel: 'opencode/deepseek-v4.1-flash-free',
     chain: 'opencode/deepseek-v4.1-flash-free → opencode/deepseek-v4.1-flash → opencode/deepseek-v4-pro',
-    description: '优先使用免费 DeepSeek，限流后再降级到 OpenCode Go',
   },
   'deepseek-go': {
     id: 'deepseek-go',
-    label: '均衡 Go',
+    labelZh: '均衡 Go',
+    labelEn: 'Go Fast',
     primaryModel: 'opencode/deepseek-v4.1-flash',
     chain: 'opencode/deepseek-v4.1-flash → opencode/deepseek-v4-pro',
-    description: '优先使用 OpenCode Go 高速 DeepSeek Flash，复杂任务升级 Pro',
   },
   'deepseek-pro': {
     id: 'deepseek-pro',
-    label: '强力 Pro',
+    labelZh: '强力 Pro',
+    labelEn: 'Pro Deep',
     primaryModel: 'opencode/deepseek-v4-pro',
     chain: 'opencode/deepseek-v4-pro',
-    description: '优先使用 DeepSeek Pro 处理复杂架构、重构与疑难调试',
   },
 };
 
@@ -86,6 +92,8 @@ function defaultState() {
   return {
     autoDelegate: true,
     strategy: 'deepseek-free',
+    customModel: '',
+    lang: 'zh',
     updatedAt: Date.now(),
   };
 }
@@ -95,9 +103,13 @@ function readState() {
     if (existsSync(STATE_PATH)) {
       const parsed = JSON.parse(readFileSync(STATE_PATH, 'utf-8'));
       const strategy = STRATEGIES[parsed?.strategy] ? parsed.strategy : 'deepseek-free';
+      const lang = parsed?.lang === 'en' ? 'en' : 'zh';
+      const customModel = typeof parsed?.customModel === 'string' ? parsed.customModel.trim() : '';
       return {
         autoDelegate: typeof parsed?.autoDelegate === 'boolean' ? parsed.autoDelegate : true,
         strategy,
+        customModel,
+        lang,
         updatedAt: Number(parsed?.updatedAt) || Date.now(),
       };
     }
@@ -109,28 +121,33 @@ function readState() {
 
 function syncLocalRule(state) {
   const strat = STRATEGIES[state.strategy] || STRATEGIES['deepseek-free'];
+  const effectivePrimary = state.customModel || strat.primaryModel;
+  const effectiveChain = state.customModel
+    ? `${state.customModel} → ${strat.chain}`
+    : strat.chain;
+
   mkdirSync(dirname(LOCAL_RULE_PATH), { recursive: true });
   const content = state.autoDelegate
     ? `# OpenCode Side-Pane Local Override (Auto-Generated)
 
 AUTO_DELEGATE: ON
 PREFERRED_STRATEGY: ${strat.id}
-PRIMARY_MODEL: ${strat.primaryModel}
-MODEL_LADDER: ${strat.chain}
+PRIMARY_MODEL: ${effectivePrimary}
+MODEL_LADDER: ${effectiveChain}
 
 The user has **enabled** automatic OpenCode delegation in the OpenCode side-pane control panel.
-- Automatically delegate coding, file edits, refactoring, debugging, and heavy multi-file analysis to \`opencode run\` using \`${strat.primaryModel}\` first (escalating along \`${strat.chain}\` only if needed).
+- Automatically delegate coding, file edits, refactoring, debugging, and heavy multi-file analysis to \`opencode run\` using \`${effectivePrimary}\` first (escalating along \`${effectiveChain}\` only if needed).
 - Keep Antigravity's own context slim and verify outputs concisely.
 `
     : `# OpenCode Side-Pane Local Override (Auto-Generated)
 
 AUTO_DELEGATE: OFF
 PREFERRED_STRATEGY: ${strat.id}
-PRIMARY_MODEL: ${strat.primaryModel}
+PRIMARY_MODEL: ${effectivePrimary}
 
 The user has **paused** automatic OpenCode delegation in the OpenCode side-pane control panel.
 - Do **NOT** automatically delegate tasks to OpenCode. Handle coding, edits, and analysis directly in Antigravity.
-- Only invoke \`opencode run\` when the user explicitly asks to use \`opencode\` in their prompt (using \`${strat.primaryModel}\` by default).
+- Only invoke \`opencode run\` when the user explicitly asks to use \`opencode\` in their prompt (using \`${effectivePrimary}\` by default).
 `;
   writeFileSync(LOCAL_RULE_PATH, content, 'utf-8');
 }
@@ -144,6 +161,11 @@ function saveState(patch) {
       typeof patch?.strategy === 'string' && STRATEGIES[patch.strategy]
         ? patch.strategy
         : current.strategy,
+    customModel:
+      typeof patch?.customModel === 'string'
+        ? patch.customModel.trim().slice(0, 120)
+        : current.customModel,
+    lang: patch?.lang === 'en' || patch?.lang === 'zh' ? patch.lang : current.lang,
     updatedAt: Date.now(),
   };
   writeFileSync(STATE_PATH, JSON.stringify(next, null, 2) + '\n', 'utf-8');
@@ -151,7 +173,6 @@ function saveState(patch) {
   return next;
 }
 
-// Ensure initial local rule exists in sync with current state
 try {
   if (!existsSync(LOCAL_RULE_PATH)) {
     syncLocalRule(readState());
@@ -185,6 +206,101 @@ function classifyTier(providerID, modelId) {
 function num(v) {
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
+}
+
+function fetchAuthStatus() {
+  const now = Date.now();
+  try {
+    const stdout = execFileSync(OPENCODE_BIN, ['auth', 'list'], {
+      encoding: 'utf-8',
+      timeout: 8_000,
+      env: buildEnv(),
+    });
+    const accounts = [];
+    for (const rawLine of stdout.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line || /^[-=]+$/.test(line)) continue;
+      // Format: "OpenCode  Personal  stored" (columns separated by 2+ spaces)
+      const cols = line.split(/\s{2,}/).map((c) => c.trim()).filter(Boolean);
+      if (cols.length >= 2) {
+        const provider = cols[0];
+        const account = cols.length >= 3 ? cols[1] : '';
+        const status = cols[cols.length - 1];
+        accounts.push({ provider, account, status });
+      }
+    }
+    return {
+      ok: true,
+      installed: true,
+      loggedIn: accounts.length > 0,
+      accounts,
+      updatedAt: now,
+    };
+  } catch (err) {
+    const msg = err?.message || String(err);
+    const missing = /ENOENT|not found/i.test(msg);
+    return {
+      ok: false,
+      installed: !missing,
+      loggedIn: false,
+      accounts: [],
+      error: msg,
+      updatedAt: now,
+    };
+  }
+}
+
+function triggerAuthLogin() {
+  const cmd = `${OPENCODE_BIN} auth login`;
+  if (platform() === 'darwin') {
+    try {
+      const escaped = cmd.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+      const script = `tell application "Terminal"\nactivate\ndo script "${escaped}"\nend tell`;
+      const child = spawn('osascript', ['-e', script], {
+        detached: true,
+        stdio: 'ignore',
+      });
+      child.unref();
+      return { ok: true, launched: 'terminal', command: cmd };
+    } catch (err) {
+      return { ok: false, launched: 'manual', command: cmd, error: err?.message || String(err) };
+    }
+  }
+  return { ok: true, launched: 'manual', command: cmd };
+}
+
+function fetchAvailableModels(forceRefresh = false) {
+  const now = Date.now();
+  if (!forceRefresh && modelsCache.data && now - modelsCache.ts < MODELS_CACHE_TTL_MS) {
+    return modelsCache.data;
+  }
+  try {
+    const stdout = execFileSync(OPENCODE_BIN, ['models'], {
+      encoding: 'utf-8',
+      timeout: 10_000,
+      maxBuffer: 4 * 1024 * 1024,
+      env: buildEnv(),
+    });
+    const list = [];
+    const seen = new Set();
+    for (const rawLine of stdout.split(/\r?\n/)) {
+      const fullId = rawLine.trim();
+      if (!fullId || !fullId.includes('/') || seen.has(fullId)) continue;
+      seen.add(fullId);
+      const slash = fullId.indexOf('/');
+      const providerID = fullId.slice(0, slash);
+      const id = fullId.slice(slash + 1);
+      const tier = classifyTier(providerID, id);
+      list.push({ fullId, providerID, id, tier });
+    }
+    const tierOrder = { free: 0, go: 1, api: 2 };
+    list.sort((a, b) => tierOrder[a.tier] - tierOrder[b.tier] || a.fullId.localeCompare(b.fullId));
+    const data = { ok: true, models: list, updatedAt: now };
+    modelsCache = { ts: now, data };
+    return data;
+  } catch (err) {
+    return { ok: false, models: [], error: err?.message || String(err), updatedAt: now };
+  }
 }
 
 function aggregateStats(raw, range) {
@@ -295,7 +411,7 @@ function fetchStats(range, forceRefresh = false) {
   const key = ['today', '7d', '30d', 'all'].includes(range) ? range : '7d';
   const now = Date.now();
   const cached = statsCache.get(key);
-  if (!forceRefresh && cached && now - cached.ts < CACHE_TTL_MS) {
+  if (!forceRefresh && cached && now - cached.ts < STATS_CACHE_TTL_MS) {
     return cached.data;
   }
 
@@ -350,75 +466,74 @@ function summarizePart(row) {
     const state = payload.state || {};
     const status = String(state.status || 'running');
     const input = state.input && typeof state.input === 'object' ? state.input : {};
-    let detail = '';
+    let fullDetail = '';
+    let shortDetail = '';
 
     if (typeof input.path === 'string') {
-      detail = input.path.split('/').slice(-2).join('/');
+      fullDetail = input.path;
+      shortDetail = input.path.split('/').slice(-2).join('/');
     } else if (typeof input.filePath === 'string') {
-      detail = input.filePath.split('/').slice(-2).join('/');
+      fullDetail = input.filePath;
+      shortDetail = input.filePath.split('/').slice(-2).join('/');
     } else if (typeof input.command === 'string') {
-      detail = input.command.replace(/\s+/g, ' ').trim();
+      fullDetail = input.command.trim();
+      shortDetail = fullDetail.replace(/\s+/g, ' ');
     } else if (typeof input.pattern === 'string') {
-      detail = input.pattern;
+      fullDetail = input.pattern;
+      shortDetail = input.pattern;
     } else if (typeof input.query === 'string') {
-      detail = input.query;
+      fullDetail = input.query;
+      shortDetail = input.query;
     } else if (typeof state.input === 'string' && state.input.trim()) {
-      detail = state.input.trim();
+      fullDetail = state.input.trim();
+      shortDetail = fullDetail;
     }
 
-    if (detail.length > 90) detail = detail.slice(0, 89) + '…';
-
-    const labelMap = {
-      read: '读取',
-      edit: '编辑',
-      write: '写入',
-      shell: '命令',
-      bash: '命令',
-      grep: '搜索',
-      glob: '查找',
-      list: '目录',
-      webfetch: '网页',
-      task: '子任务',
-    };
+    if (shortDetail.length > 76) shortDetail = shortDetail.slice(0, 75) + '…';
+    if (fullDetail.length > 600) fullDetail = fullDetail.slice(0, 599) + '…';
 
     return {
       kind: 'tool',
-      label: labelMap[toolName] || toolName,
-      toolName,
+      action: toolName,
       status:
         status === 'completed' || status === 'done'
           ? 'done'
           : status === 'error' || status === 'failed'
             ? 'error'
             : 'running',
-      detail: detail || toolName,
+      detail: shortDetail || toolName,
+      fullDetail: fullDetail || shortDetail || toolName,
       timeUpdated,
     };
   }
 
   if (type === 'text') {
-    const text = String(payload.text || '').replace(/\s+/g, ' ').trim();
-    if (!text) return null;
+    const full = String(payload.text || '').trim();
+    if (!full) return null;
+    const single = full.replace(/\s+/g, ' ');
     return {
       kind: 'text',
-      label: '回复',
+      action: 'reply',
       status: 'done',
-      detail: text.length > 110 ? text.slice(0, 109) + '…' : text,
+      detail: single.length > 90 ? single.slice(0, 89) + '…' : single,
+      fullDetail: full.length > 600 ? full.slice(0, 599) + '…' : full,
       timeUpdated,
     };
   }
 
   if (type === 'reasoning') {
-    const text = String(payload.text || '').replace(/\s+/g, ' ').trim();
+    const full = String(payload.text || '').trim();
+    const single = full.replace(/\s+/g, ' ');
     return {
       kind: 'reasoning',
-      label: '思考',
-      status: text ? 'done' : 'running',
-      detail: text
-        ? text.length > 90
-          ? text.slice(0, 89) + '…'
-          : text
-        : '正在推理中…',
+      action: 'reasoning',
+      status: single ? 'done' : 'running',
+      detail: single
+        ? single.length > 80
+          ? single.slice(0, 79) + '…'
+          : single
+        : '',
+      fullDetail: full.length > 600 ? full.slice(0, 599) + '…' : full,
       timeUpdated,
     };
   }
@@ -447,10 +562,12 @@ function fetchLiveActivity(requestedSessionId = '') {
       ok: true,
       available: false,
       isBusy: false,
+      stalled: false,
+      elapsedMs: 0,
       sessions: [],
       steps: [],
       updatedAt: now,
-      reason: '未找到本地 OpenCode 数据库（opencode.db）',
+      reason: 'db_not_found',
     };
   }
 
@@ -476,7 +593,7 @@ function fetchLiveActivity(requestedSessionId = '') {
       const dir = String(s.directory || '');
       return {
         id: String(s.id),
-        title: String(s.title || '未命名会话').trim(),
+        title: String(s.title || '').trim(),
         project: dir ? basename(dir) : '',
         directory: dir,
         model: parseModelLabel(s.model),
@@ -485,6 +602,8 @@ function fetchLiveActivity(requestedSessionId = '') {
         filesChanged: num(s.summary_files),
         additions: num(s.summary_additions),
         deletions: num(s.summary_deletions),
+        timeCreated: num(s.time_created),
+        timeBusy,
         timeUpdated,
         isRunning,
       };
@@ -511,17 +630,29 @@ function fetchLiveActivity(requestedSessionId = '') {
         .slice(0, 10);
       hasRunningPart =
         steps.some((st) => st.status === 'running') &&
-        now - activeSession.timeUpdated < 2 * 60_000;
+        now - activeSession.timeUpdated < 3 * 60_000;
     }
 
     if (activeSession && hasRunningPart) {
       activeSession.isRunning = true;
     }
 
+    const isBusy = sessions.some((s) => s.isRunning);
+    const lastStepTs = steps[0]?.timeUpdated || activeSession?.timeUpdated || 0;
+    const elapsedMs =
+      activeSession?.isRunning && activeSession.timeBusy
+        ? Math.max(0, now - activeSession.timeBusy)
+        : 0;
+    const silentMs = activeSession?.isRunning && lastStepTs ? Math.max(0, now - lastStepTs) : 0;
+    const stalled = Boolean(activeSession?.isRunning && silentMs >= STALL_THRESHOLD_MS);
+
     return {
       ok: true,
       available: true,
-      isBusy: sessions.some((s) => s.isRunning),
+      isBusy,
+      stalled,
+      elapsedMs,
+      silentMs,
       activeSessionId: activeSession ? activeSession.id : '',
       sessions,
       steps,
@@ -532,6 +663,8 @@ function fetchLiveActivity(requestedSessionId = '') {
       ok: false,
       available: false,
       isBusy: false,
+      stalled: false,
+      elapsedMs: 0,
       sessions: [],
       steps: [],
       updatedAt: now,
@@ -543,6 +676,17 @@ function fetchLiveActivity(requestedSessionId = '') {
 const app = new SidecarApp();
 
 app.page('/', () => readFileSync(join(__dirname, 'index.html'), 'utf-8'));
+
+app.page('/logo.png', () => {
+  if (!existsSync(LOGO_PATH)) {
+    return new Response('', { status: 404, contentType: 'text/plain' });
+  }
+  return new Response(readFileSync(LOGO_PATH), {
+    status: 200,
+    contentType: 'image/png',
+    headers: { 'Cache-Control': 'public, max-age=86400' },
+  });
+});
 
 app.api(
   '/api/settings',
@@ -569,6 +713,18 @@ app.api(
     };
   },
   'POST'
+);
+
+app.api('/api/auth', () => fetchAuthStatus(), 'GET');
+app.api('/api/auth/login', () => triggerAuthLogin(), 'POST');
+
+app.api(
+  '/api/models',
+  (data) => {
+    const refresh = data?.refresh === '1' || data?.refresh === 'true';
+    return fetchAvailableModels(refresh);
+  },
+  'GET'
 );
 
 app.api(

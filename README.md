@@ -1,52 +1,69 @@
 # OpenCode for Antigravity
 
 [![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/YulenJade/opencode-for-antigravity)
-[![Version](https://img.shields.io/badge/version-v1.1.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
+[![Version](https://img.shields.io/badge/version-v1.2.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/LICENSE)
 [![OpenCode CLI](https://img.shields.io/badge/OpenCode-CLI-111827)](https://opencode.ai)
 [![Model](https://img.shields.io/badge/Strategy-DeepSeek--First-10B981)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/skills/opencode-worker/SKILL.md)
 [![Node](https://img.shields.io/badge/node-18%2B-brightgreen?logo=node.js&logoColor=white)](https://nodejs.org)
 [![Stars](https://img.shields.io/github/stars/YulenJade/opencode-for-antigravity?style=flat&color=f59e0b)](https://github.com/YulenJade/opencode-for-antigravity/stargazers)
 [![Last Commit](https://img.shields.io/github/last-commit/YulenJade/opencode-for-antigravity)](https://github.com/YulenJade/opencode-for-antigravity/commits/main)
 
-An Antigravity plugin that turns Antigravity into a lightweight orchestrator/reviewer delegating coding, refactoring, debugging, and heavy multi-file analysis to your local **OpenCode CLI** (`opencode run`) — with a **DeepSeek-first, quota-saving escalation ladder**, parallel git-worktree execution, and a live **side-pane Usage Dashboard**.
+An Antigravity plugin that turns Antigravity into a lightweight orchestrator/reviewer delegating coding, refactoring, debugging, and heavy multi-file analysis to your local **OpenCode CLI** (`opencode run`) — featuring a **DeepSeek-first quota-saving ladder**, one-click **auto-delegation toggle**, **live OpenCode session sync**, **in-pane sign-in**, **bilingual Chinese/English UI**, and an **Apple Liquid Glass side-pane console**.
 
-> 一个用于 Google Antigravity 的全局插件：让 Antigravity 默认担任轻量化总控与审查者，自动把写代码、改文件、重构、修 Bug 以及重度多文件代码分析委派给本地 **OpenCode CLI** 执行，主打 **DeepSeek 优先省额度策略**、并行 Worktree 替代 Swarm，并自带反重力侧边栏 **OpenCode 用量监控面板**。
+> 一个用于 Google Antigravity 的全局插件：让 Antigravity 默认担任轻量化总控与审查者，自动把写代码、改文件、重构、修 Bug 与重度代码分析委派给本地 **OpenCode CLI** 执行。自带 **Apple Liquid Glass 质感侧边栏控制台**：一键开关自动调用、动态自选本机模型、实时同步 OpenCode 运行动态与卡住预警、一键唤起登录、中英文切换与用量统计。
+
+---
+
+## Architecture / 工作原理
+
+```mermaid
+flowchart LR
+    U[User Prompt] --> AGY[Antigravity Orchestrator]
+    AGY -->|Reads local override| R[rules/AGENTS.md + AGENTS.local.md]
+    AGY -->|AUTO_DELEGATE = ON| OC[opencode run --auto -m <model>]
+    OC -->|Writes WAL SQLite| DB[(opencode.db)]
+    UI[Liquid Glass Side-Pane Console] -->|POST /api/settings| R
+    UI -->|GET /api/live 2.5s| DB
+    UI -->|GET /api/stats & /api/models & /api/auth| OC
+```
 
 ---
 
 ## Features / 核心功能
 
-- **Auto-Delegation Rule (`rules/AGENTS.md`)**
-  - Antigravity automatically dispatches coding, file edits, refactoring, and heavy codebase/log analysis to `opencode run`, keeping Antigravity's own context slim and conserving quota.
-  - Short Q&A, conceptual questions, web searches, or explicit "do it yourself / 不用 opencode" requests stay in Antigravity.
-- **DeepSeek-First Quota-Saving Ladder (`skills/opencode-worker/SKILL.md`)**
-  1. `opencode/deepseek-v4.1-flash-free` — default for routine coding, analysis, and bug fixes (0 quota burn).
-  2. `opencode/deepseek-v4.1-flash` — OpenCode Go fast fallback when free tier is rate-limited.
-  3. `opencode/deepseek-v4-pro` — complex multi-file architecture, deep debugging, or hard refactors.
-  4. Optional parallel execution via concurrent `opencode run --auto --archived -w <slice>` in isolated git worktrees as a quota-saving alternative to `/swarm`.
-- **One-Click Auto-Delegation Toggle & Strategy Switcher (`sidecars/opencode_usage/`)**
-  - Toggle **自动调用 OpenCode** ON/OFF directly in the Antigravity side pane (syncs to gitignored `rules/AGENTS.local.md` without polluting your repo).
-  - Switch between `极省 Free` / `均衡 Go` / `强力 Pro` model strategies on the fly.
-- **Live OpenCode Session Sync (`GET /api/live`)**
-  - Reads local `opencode.db` in read-only mode every 2.5s (with a live toggle and auto-pause when hidden) so you can watch OpenCode's active session status, tool calls (`read` / `edit` / `shell` / `reply`), and recent sessions right inside Antigravity.
-- **Apple HIG Side-Pane Usage Dashboard**
-  - Native macOS-inspired light/dark UI with KPI cards, Free / Go / API tier breakdown, daily activity chart, per-model token & cost table, time range filters (`今日` / `7 天` / `30 天` / `全部`), and a shortcut to the OpenCode Go web console.
+- **One-Click Auto-Delegation Toggle & Dynamic Model Picker**
+  - Toggle **自动调用 OpenCode / Auto-Delegate** ON or OFF right from the side pane. Syncs to gitignored `rules/AGENTS.local.md` without polluting your repository.
+  - Switch between `极省 Free` / `均衡 Go` / `强力 Pro`, or pick **any local model** discovered from `opencode models`.
+- **Live OpenCode Session Sync & Stall Detection (`GET /api/live`)**
+  - Polls local `opencode.db` in read-only mode every 2.5s (auto-pauses when hidden) to display active session status, elapsed time, and an interactive timeline of tool steps (`read` / `edit` / `write` / `shell` / `think` / `reply` — click any step to expand full details).
+  - Automatically alerts when an active task has no progress for 90s+ with a one-click **Switch to Go** action.
+- **In-Pane Account Status & Quick Login (`GET /api/auth`, `POST /api/auth/login`)**
+  - Displays connected providers via `opencode auth list` (never exposes secrets) and launches `opencode auth login` directly in Terminal on macOS (or copies the command on other platforms).
+- **Apple Liquid Glass UI & Bilingual (`中文` / `EN`)**
+  - Sticky Liquid Glass navigation header with official OpenCode icon, spring-animated sliding segmented controls, Screen Time-style activity chart, skeleton loaders, light/dark mode, and accessibility fallbacks (`prefers-reduced-transparency` / `prefers-reduced-motion`).
+- **Parallel Git-Worktree Execution**
+  - Run independent coding slices concurrently via `opencode run --auto --archived -w <slice>` as a quota-saving alternative to `/swarm`.
 
 ---
 
 ## Prerequisites / 前置要求
 
 1. **Google Antigravity** (Desktop 2.0 / CLI with plugin support)
-2. **OpenCode CLI** installed and logged in locally (`opencode --version`, `opencode auth login`)
-3. **Node.js** (used by Antigravity to run the sidecar UI)
+2. **OpenCode CLI** installed locally (`opencode --version`)
+3. **Node.js 18+** (used by Antigravity to run the sidecar UI)
 
 ---
 
 ## Installation / 安装方法
 
-Clone this repository directly into your Antigravity global plugins directory:
+### One-Line Install / 一键安装（macOS / Linux）
 
-将本仓库克隆到 Antigravity 的全局插件目录：
+```bash
+curl -fsSL https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.sh | bash
+```
+
+### Manual Clone / 手动克隆
 
 ```bash
 git clone https://github.com/YulenJade/opencode-for-antigravity.git ~/.gemini/config/plugins/opencode
@@ -54,15 +71,9 @@ git clone https://github.com/YulenJade/opencode-for-antigravity.git ~/.gemini/co
 
 ### Allow `opencode` in Terminal Permissions / 放行终端命令权限
 
-To avoid manual approval prompts on every run, add `opencode` to Antigravity's terminal command allowlist:
-
-为了避免每次调用都弹窗确认，建议在反重力桌面端放行 `opencode` 命令：
-
 `Settings` → `General` → `Permissions` → `Advanced` → `Tool permissions` → `Terminal commands` → add `opencode` (or click **Always Allow** on the first prompt).
 
-### Restart or Reload / 生效方式
-
-Antigravity automatically discovers plugins under `~/.gemini/config/plugins/`. If the side-pane dashboard does not appear immediately, restart Antigravity Desktop.
+Restart Antigravity Desktop if the **OpenCode 控制台** side pane does not appear immediately.
 
 ---
 
@@ -71,10 +82,12 @@ Antigravity automatically discovers plugins under `~/.gemini/config/plugins/`. I
 ```text
 opencode/
 ├── plugin.json                        # Plugin manifest & suggested prompts
+├── install.sh                         # One-line installer & updater
+├── LICENSE                            # MIT License
 ├── assets/
-│   └── logo.png                       # Plugin icon
+│   └── logo.png                       # Plugin & side-pane header icon
 ├── rules/
-│   └── AGENTS.md                      # Always-on auto-delegation & quota-saving rules
+│   └── AGENTS.md                      # Always-on auto-delegation rules (respects AGENTS.local.md)
 ├── skills/
 │   └── opencode-worker/
 │       └── SKILL.md                   # Delegation workflow, model ladder & worktree parallelism
@@ -82,8 +95,8 @@ opencode/
     └── opencode_usage/
         ├── sidecar.json               # Side-pane UI registration
         ├── package.json               # ESM package config
-        ├── main.mjs                   # Sidecar backend (wraps `opencode stats --json`)
-        └── index.html                 # Light/dark adaptive usage dashboard UI
+        ├── main.mjs                   # Backend APIs (/api/settings, /api/auth, /api/models, /api/live, /api/stats, /logo.png)
+        └── index.html                 # Apple Liquid Glass bilingual console UI
 ```
 
 ---
@@ -98,6 +111,6 @@ cd ~/.gemini/config/plugins/opencode && git pull
 
 ## Notes & Disclaimer / 说明
 
-- This is an unofficial community plugin for integrating [OpenCode](https://opencode.ai) with Google Antigravity.
+- Unofficial community plugin for integrating [OpenCode](https://opencode.ai) with Google Antigravity.
 - The OpenCode icon in `assets/logo.png` belongs to the OpenCode project.
-- `opencode stats --json` reports local token, step, and cost statistics; cloud rolling quota percentages (e.g., OpenCode Go 5-hour / weekly limits) can be viewed via the **Go 控制台 ↗** button in the dashboard.
+- `opencode stats --json` reports local token, step, and cost statistics; cloud rolling quota percentages (e.g., OpenCode Go 5-hour / weekly limits) can be viewed via the **Go ↗** button in the top bar.

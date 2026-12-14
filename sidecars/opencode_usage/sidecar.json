@@ -1,13 +1,21 @@
 {
-  "name": "opencode_usage",
-  "description": "Control OpenCode auto-delegation, monitor live OpenCode sessions, and inspect usage statistics in Antigravity.",
-  "entrypoint": "node",
+  "command": "node",
   "args": ["main.mjs"],
+  "restart_policy": "on-failure",
+  "display_name": "OpenCode 控制台",
+  "description": "Control OpenCode auto-delegation, monitor live OpenCode sessions, and inspect usage statistics in Antigravity.",
   "has_web_ui": true,
-  "ui": {
-    "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
-    "path": "/",
-    "title": "OpenCode 控制台",
-    "description": "自动委派开关、OpenCode 实时同步监控与用量面板"
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "OpenCode 控制台",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "OpenCode 控制台"
+      }
+    ]
   }
 }

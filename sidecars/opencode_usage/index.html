@@ -3,39 +3,47 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenCode 控制台</title>
+  <title>OpenCode Console</title>
   <script src="/preload.js"></script>
   <style>
-    /* Apple HIG Semantic Tokens (Light Mode Default) */
+    /* Apple HIG + Liquid Glass Semantic Tokens */
     :root {
       color-scheme: light dark;
       --bg-grouped: #f2f2f7;
       --bg-cell: #ffffff;
-      --bg-subtle: rgba(118, 118, 128, 0.08);
+      --bg-subtle: rgba(118, 118, 128, 0.085);
       --label: #000000;
       --label-2: rgba(60, 60, 67, 0.72);
       --label-3: rgba(60, 60, 67, 0.42);
-      --separator: rgba(60, 60, 67, 0.16);
-      --fill: rgba(120, 120, 128, 0.16);
-      --fill-hover: rgba(120, 120, 128, 0.24);
-      --switch-off: #e9e9eb;
+      --separator: rgba(60, 60, 67, 0.14);
+      --fill: rgba(120, 120, 128, 0.14);
+      --fill-hover: rgba(120, 120, 128, 0.22);
+      --switch-off: #e5e5ea;
       --segment-track: rgba(118, 118, 128, 0.12);
       --segment-selected: #ffffff;
-      --segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
+      --segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0.5px 1px rgba(0, 0, 0, 0.06);
 
+      /* Liquid Glass (Functional Layer Only) */
+      --glass-bg: rgba(247, 247, 250, 0.72);
+      --glass-border: rgba(60, 60, 67, 0.12);
+      --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --glass-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+      --toast-bg: rgba(28, 28, 30, 0.78);
+
+      /* System Semantic Colors */
       --accent: #007aff;
       --accent-text: #0062ce;
       --green: #34c759;
       --green-soft: rgba(52, 199, 89, 0.14);
       --blue-soft: rgba(0, 122, 255, 0.12);
       --orange: #ff9500;
-      --orange-soft: rgba(255, 149, 0, 0.14);
+      --orange-soft: rgba(255, 149, 0, 0.15);
       --red: #ff3b30;
       --red-soft: rgba(255, 59, 48, 0.14);
       --gray: #8e8e93;
 
-      --radius-sm: 8px;
-      --radius-md: 12px;
+      --radius-sm: 9px;
+      --radius-md: 14px;
       --radius-pill: 999px;
       --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
       --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -44,19 +52,25 @@
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg-grouped: #111113;
+        --bg-grouped: #0d0d0f;
         --bg-cell: #1c1c1e;
-        --bg-subtle: rgba(118, 118, 128, 0.16);
+        --bg-subtle: rgba(118, 118, 128, 0.17);
         --label: #ffffff;
-        --label-2: rgba(235, 235, 245, 0.64);
+        --label-2: rgba(235, 235, 245, 0.66);
         --label-3: rgba(235, 235, 245, 0.36);
         --separator: rgba(84, 84, 88, 0.48);
-        --fill: rgba(120, 120, 128, 0.28);
-        --fill-hover: rgba(120, 120, 128, 0.38);
+        --fill: rgba(120, 120, 128, 0.26);
+        --fill-hover: rgba(120, 120, 128, 0.36);
         --switch-off: #39393d;
         --segment-track: rgba(118, 118, 128, 0.24);
         --segment-selected: #48484a;
-        --segment-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        --segment-shadow: 0 1px 3px rgba(0, 0, 0, 0.42);
+
+        --glass-bg: rgba(28, 28, 30, 0.72);
+        --glass-border: rgba(255, 255, 255, 0.1);
+        --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+        --glass-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+        --toast-bg: rgba(44, 44, 46, 0.84);
 
         --accent: #0a84ff;
         --accent-text: #409cff;
@@ -64,9 +78,23 @@
         --green-soft: rgba(48, 209, 88, 0.18);
         --blue-soft: rgba(10, 132, 255, 0.18);
         --orange: #ff9f0a;
-        --orange-soft: rgba(255, 159, 10, 0.18);
+        --orange-soft: rgba(255, 159, 10, 0.2);
         --red: #ff453a;
         --red-soft: rgba(255, 69, 58, 0.18);
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      :root {
+        --glass-bg: var(--bg-cell);
+        --toast-bg: #1c1c1e;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
       }
     }
 
@@ -79,19 +107,31 @@
       font-size: 13px;
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
-      padding: 12px 12px 24px;
+      padding: 0 0 28px;
     }
 
     .tabular { font-variant-numeric: tabular-nums; }
 
-    /* Header Bar */
+    /* Functional Layer: Liquid Glass Sticky Header */
+    .topbar-shell {
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      padding: 10px 12px 10px;
+      background: linear-gradient(to bottom, var(--bg-grouped) 30%, transparent 100%);
+    }
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
-      padding: 0 2px;
+      padding: 7px 10px;
+      border-radius: var(--radius-md);
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      border: 0.5px solid var(--glass-border);
+      box-shadow: var(--glass-highlight), var(--glass-shadow);
     }
     .brand {
       display: flex;
@@ -99,40 +139,67 @@
       gap: 8px;
       min-width: 0;
     }
+    .logo-wrap {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .logo-img {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      display: block;
+      object-fit: cover;
+    }
     .status-dot {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: var(--green);
-      flex-shrink: 0;
+      border: 1.5px solid var(--bg-cell);
       transition: background 0.25s ease;
     }
     .status-dot.busy {
       background: var(--accent);
-      box-shadow: 0 0 0 0 rgba(0, 122, 255, 0.45);
       animation: pulse 1.6s infinite;
+    }
+    .status-dot.stalled {
+      background: var(--orange);
+      animation: pulse-warn 1.6s infinite;
     }
     .status-dot.paused { background: var(--gray); }
 
     @keyframes pulse {
-      0% { box-shadow: 0 0 0 0 rgba(0, 122, 255, 0.45); }
+      0% { box-shadow: 0 0 0 0 rgba(0, 122, 255, 0.5); }
       70% { box-shadow: 0 0 0 6px rgba(0, 122, 255, 0); }
       100% { box-shadow: 0 0 0 0 rgba(0, 122, 255, 0); }
     }
+    @keyframes pulse-warn {
+      0% { box-shadow: 0 0 0 0 rgba(255, 149, 0, 0.5); }
+      70% { box-shadow: 0 0 0 6px rgba(255, 149, 0, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 149, 0, 0); }
+    }
 
     .brand h1 {
-      font-size: 15px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 650;
       letter-spacing: -0.015em;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .topbar-actions {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
+      flex-shrink: 0;
     }
 
-    .icon-btn, .link-btn {
+    .pill-btn, .icon-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -143,21 +210,26 @@
       background: var(--fill);
       color: var(--label);
       font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 500;
+      font-size: 11px;
+      font-weight: 600;
       cursor: pointer;
       text-decoration: none;
-      transition: background 0.15s ease, transform 0.1s ease;
+      transition: background 0.15s ease, transform 0.12s var(--ease-spring);
     }
     .icon-btn { width: 26px; padding: 0; }
-    .link-btn { padding: 0 9px; color: var(--accent-text); background: var(--blue-soft); }
-    .icon-btn:hover { background: var(--fill-hover); }
-    .link-btn:hover { filter: brightness(0.95); }
-    .icon-btn:active, .link-btn:active { transform: scale(0.96); }
+    .pill-btn { padding: 0 9px; }
+    .pill-btn.accent { color: var(--accent-text); background: var(--blue-soft); }
+    .pill-btn:hover, .icon-btn:hover { background: var(--fill-hover); }
+    .pill-btn.accent:hover { filter: brightness(0.95); }
+    .pill-btn:active, .icon-btn:active { transform: scale(0.94); }
     .icon-btn.spinning svg { animation: spin 0.7s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* Section Headers & Inset Grouped Cards */
+    /* Content Layer */
+    .content {
+      padding: 0 12px;
+    }
+
     .section-header {
       display: flex;
       align-items: center;
@@ -165,17 +237,19 @@
       padding: 0 6px 5px;
       margin-top: 14px;
     }
-    .section-header:first-of-type { margin-top: 0; }
+    .section-header:first-child { margin-top: 2px; }
     .section-title {
       font-size: 11px;
       font-weight: 600;
       color: var(--label-2);
       letter-spacing: 0.02em;
     }
+
     .card {
       background: var(--bg-cell);
       border-radius: var(--radius-md);
       overflow: hidden;
+      border: 0.5px solid var(--separator);
     }
     .cell {
       padding: 11px 12px;
@@ -187,12 +261,12 @@
       top: 0;
       left: 12px;
       right: 12px;
-      height: 1px;
+      height: 0.5px;
       background: var(--separator);
     }
 
-    /* Toggle Row */
-    .toggle-row {
+    /* Toggle & Controls */
+    .row-between {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -209,7 +283,6 @@
       margin-top: 2px;
     }
 
-    /* Apple Native Toggle Switch */
     .switch {
       position: relative;
       display: inline-block;
@@ -218,18 +291,13 @@
       flex-shrink: 0;
       cursor: pointer;
     }
-    .switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-      position: absolute;
-    }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
     .switch-track {
       position: absolute;
       inset: 0;
       border-radius: var(--radius-pill);
       background: var(--switch-off);
-      transition: background 0.25s var(--ease-spring);
+      transition: background 0.28s var(--ease-spring);
     }
     .switch-thumb {
       position: absolute;
@@ -240,30 +308,40 @@
       border-radius: 50%;
       background: #ffffff;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22), 0 0 1px rgba(0, 0, 0, 0.08);
-      transition: transform 0.25s var(--ease-spring);
+      transition: transform 0.28s var(--ease-spring), width 0.16s ease;
     }
-    .switch input:checked + .switch-track {
-      background: var(--green);
-    }
-    .switch input:checked + .switch-track .switch-thumb {
-      transform: translateX(18px);
-    }
-    .switch input:focus-visible + .switch-track {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
+    .switch:active .switch-thumb { width: 25px; }
+    .switch input:checked + .switch-track { background: var(--green); }
+    .switch input:checked + .switch-track .switch-thumb { transform: translateX(18px); }
+    .switch:active input:checked + .switch-track .switch-thumb { transform: translateX(15px); }
+    .switch input:focus-visible + .switch-track { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    /* Apple Segmented Control */
+    /* Sliding Apple Segmented Control */
     .segmented {
+      position: relative;
       display: grid;
       grid-auto-flow: column;
       grid-auto-columns: 1fr;
-      gap: 2px;
       padding: 2px;
       background: var(--segment-track);
       border-radius: var(--radius-sm);
+      isolation: isolate;
+    }
+    .seg-thumb {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      left: 2px;
+      border-radius: 7px;
+      background: var(--segment-selected);
+      box-shadow: var(--segment-shadow);
+      transition: transform 0.3s var(--ease-spring), width 0.3s var(--ease-spring);
+      z-index: 0;
+      pointer-events: none;
     }
     .segmented button {
+      position: relative;
+      z-index: 1;
       border: none;
       background: transparent;
       color: var(--label-2);
@@ -271,74 +349,25 @@
       font-size: 11.5px;
       font-weight: 500;
       padding: 5px 6px;
-      border-radius: 6px;
+      border-radius: 7px;
       cursor: pointer;
-      transition: background 0.18s var(--ease-spring), color 0.18s ease, box-shadow 0.18s ease;
+      transition: color 0.18s ease;
       white-space: nowrap;
     }
     .segmented button.active {
-      background: var(--segment-selected);
       color: var(--label);
       font-weight: 600;
-      box-shadow: var(--segment-shadow);
-    }
-    .segmented button:active { transform: scale(0.98); }
-
-    .strategy-wrap {
-      transition: opacity 0.2s ease;
-    }
-    .strategy-wrap.dimmed {
-      opacity: 0.45;
-      pointer-events: none;
-    }
-    .strategy-caption {
-      margin-top: 7px;
-      font-size: 11px;
-      color: var(--label-2);
-      font-family: var(--font-mono);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
     }
 
-    /* Live Activity Section */
-    .live-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 11px;
-      font-weight: 500;
-      padding: 2px 8px;
-      border-radius: var(--radius-pill);
-      background: var(--bg-subtle);
-      color: var(--label-2);
-    }
-    .live-badge.running {
-      background: var(--blue-soft);
-      color: var(--accent-text);
-    }
-    .live-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .mini-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 11px;
-      color: var(--label-2);
-      cursor: pointer;
-      user-select: none;
-    }
-    .mini-toggle input { accent-color: var(--accent); cursor: pointer; }
+    .strategy-wrap { transition: opacity 0.22s ease; }
+    .strategy-wrap.dimmed { opacity: 0.45; pointer-events: none; }
 
-    .session-select {
+    .select-native {
       width: 100%;
       appearance: none;
       background: var(--bg-subtle);
       color: var(--label);
-      border: none;
+      border: 0.5px solid var(--separator);
       border-radius: var(--radius-sm);
       padding: 6px 26px 6px 9px;
       font-family: inherit;
@@ -351,6 +380,102 @@
       background-size: 5px 5px, 5px 5px;
       background-repeat: no-repeat;
     }
+    .select-native:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+    .model-picker-row { margin-top: 9px; }
+    .mini-label {
+      font-size: 11px;
+      color: var(--label-2);
+      margin-bottom: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .mono-caption {
+      margin-top: 6px;
+      font-size: 10.5px;
+      color: var(--label-2);
+      font-family: var(--font-mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Auth / Account Card */
+    .auth-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .auth-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      color: var(--label);
+    }
+    .auth-chip .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+    .auth-chip.warn {
+      background: var(--orange-soft);
+      color: var(--orange);
+    }
+    .auth-chip.warn .dot { background: var(--orange); }
+
+    /* Live Timeline */
+    .live-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .mini-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--label-2);
+      cursor: pointer;
+      user-select: none;
+    }
+    .mini-toggle input { accent-color: var(--accent); cursor: pointer; }
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-subtle);
+      color: var(--label-2);
+    }
+    .live-badge.running { background: var(--blue-soft); color: var(--accent-text); }
+    .live-badge.stalled { background: var(--orange-soft); color: var(--orange); }
+
+    .stall-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 8px;
+      padding: 7px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--orange-soft);
+      color: var(--orange);
+      font-size: 11.5px;
+      font-weight: 500;
+    }
+    .stall-banner.show { display: flex; }
+
     .session-meta {
       display: flex;
       align-items: center;
@@ -360,33 +485,43 @@
       font-size: 11px;
       color: var(--label-2);
     }
-    .step-list {
+
+    .timeline {
+      position: relative;
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      margin-top: 10px;
-      max-height: 196px;
+      gap: 5px;
+      margin-top: 9px;
+      max-height: 220px;
       overflow-y: auto;
+      padding-left: 2px;
     }
     .step-item {
+      position: relative;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      padding: 6px 8px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .step-item:hover { background: var(--fill); }
+    .step-head {
       display: grid;
-      grid-template-columns: 14px auto 1fr auto;
+      grid-template-columns: 16px auto 1fr auto;
       align-items: center;
       gap: 6px;
-      font-size: 11.5px;
-      padding: 4px 6px;
-      border-radius: 6px;
-      background: var(--bg-subtle);
     }
-    .step-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      justify-self: center;
+    .step-ico {
+      width: 15px;
+      height: 15px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--label-2);
     }
-    .step-dot.done { background: var(--green); }
-    .step-dot.running { background: var(--accent); animation: pulse 1.4s infinite; }
-    .step-dot.error { background: var(--red); }
+    .step-ico.running { color: var(--accent); }
+    .step-ico.done { color: var(--green); }
+    .step-ico.error { color: var(--red); }
     .step-tag {
       font-size: 10.5px;
       font-weight: 600;
@@ -402,12 +537,36 @@
       white-space: nowrap;
     }
     .step-time {
-      font-size: 10.5px;
+      font-size: 10px;
       color: var(--label-3);
       white-space: nowrap;
     }
+    .step-full {
+      display: none;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 0.5px solid var(--separator);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--label-2);
+      white-space: pre-wrap;
+      word-break: break-all;
+      line-height: 1.45;
+    }
+    .step-item.expanded .step-full { display: block; }
 
-    /* KPI Grid */
+    /* Free Ratio Highlight + KPI Grid */
+    .savings-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: var(--green-soft);
+      color: var(--green);
+    }
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -417,39 +576,42 @@
     .kpi {
       background: var(--bg-cell);
       border-radius: var(--radius-md);
+      border: 0.5px solid var(--separator);
       padding: 10px 12px;
     }
-    .kpi-label {
-      font-size: 11px;
-      color: var(--label-2);
-      font-weight: 500;
-    }
+    .kpi-label { font-size: 11px; color: var(--label-2); font-weight: 500; }
     .kpi-val {
-      font-size: 18px;
+      font-size: 19px;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.025em;
       margin-top: 2px;
     }
-    .kpi-sub {
-      font-size: 10.5px;
-      color: var(--label-3);
-      margin-top: 2px;
-    }
+    .kpi-sub { font-size: 10.5px; color: var(--label-3); margin-top: 2px; }
 
-    /* Tier Bar */
+    /* Skeleton Loader */
+    .skel {
+      display: inline-block;
+      height: 16px;
+      width: 64px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, var(--bg-subtle) 25%, var(--fill) 50%, var(--bg-subtle) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+    }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    /* Tier Bar & Screen Time Style Chart */
     .tier-bar {
       display: flex;
-      height: 8px;
+      height: 9px;
       border-radius: var(--radius-pill);
       overflow: hidden;
       background: var(--bg-subtle);
-      margin-top: 8px;
-      gap: 1px;
+      gap: 1.5px;
     }
     .tier-seg.free { background: var(--green); }
     .tier-seg.go { background: var(--accent); }
     .tier-seg.api { background: var(--orange); }
-
     .tier-legend {
       display: flex;
       flex-wrap: wrap;
@@ -458,25 +620,27 @@
       font-size: 11px;
       color: var(--label-2);
     }
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .legend-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-    }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; }
 
-    /* Activity Chart */
+    .chart-wrap {
+      position: relative;
+      padding-top: 4px;
+    }
+    .chart-grid-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      border-top: 1px dashed var(--separator);
+      pointer-events: none;
+    }
     .chart {
+      position: relative;
+      z-index: 1;
       display: flex;
       align-items: flex-end;
-      gap: 4px;
-      height: 62px;
-      margin-top: 10px;
-      padding-top: 4px;
+      gap: 5px;
+      height: 72px;
     }
     .bar-col {
       flex: 1;
@@ -487,22 +651,19 @@
       align-items: center;
       gap: 4px;
       min-width: 0;
+      cursor: default;
     }
     .bar {
       width: 100%;
       max-width: 18px;
-      min-height: 3px;
-      border-radius: 4px 4px 2px 2px;
+      min-height: 4px;
+      border-radius: 5px 5px 2px 2px;
       background: var(--accent);
-      opacity: 0.85;
-      transition: height 0.25s var(--ease-spring), opacity 0.15s ease;
+      opacity: 0.78;
+      transition: height 0.3s var(--ease-spring), opacity 0.15s ease, transform 0.15s ease;
     }
-    .bar-col:hover .bar { opacity: 1; }
-    .bar-lbl {
-      font-size: 9.5px;
-      color: var(--label-3);
-      white-space: nowrap;
-    }
+    .bar-col:hover .bar { opacity: 1; transform: scaleY(1.04); transform-origin: bottom; }
+    .bar-lbl { font-size: 9.5px; color: var(--label-3); white-space: nowrap; }
 
     /* Model Table */
     .model-row {
@@ -519,19 +680,14 @@
       top: 0;
       left: 12px;
       right: 12px;
-      height: 1px;
+      height: 0.5px;
       background: var(--separator);
     }
-    .model-left {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      min-width: 0;
-    }
+    .model-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
     .tier-pill {
-      font-size: 10px;
-      font-weight: 600;
-      padding: 1px 6px;
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1.5px 6px;
       border-radius: var(--radius-pill);
       text-transform: uppercase;
       flex-shrink: 0;
@@ -546,10 +702,7 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .model-right {
-      text-align: right;
-      flex-shrink: 0;
-    }
+    .model-right { text-align: right; flex-shrink: 0; }
     .model-tok { font-size: 11.5px; font-weight: 600; }
     .model-sub { font-size: 10.5px; color: var(--label-2); }
 
@@ -560,188 +713,397 @@
       color: var(--label-2);
     }
     .footer-note {
-      margin-top: 12px;
+      margin-top: 14px;
       text-align: center;
       font-size: 10.5px;
       color: var(--label-3);
     }
 
-    /* Subtle Toast */
+    /* Functional Layer: Liquid Glass Toast */
     .toast {
       position: fixed;
       left: 50%;
       bottom: 14px;
       transform: translateX(-50%) translateY(16px);
-      background: rgba(28, 28, 30, 0.92);
+      background: var(--toast-bg);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+      backdrop-filter: saturate(180%) blur(18px);
       color: #ffffff;
       font-size: 11.5px;
       font-weight: 500;
-      padding: 6px 12px;
+      padding: 7px 14px;
       border-radius: var(--radius-pill);
+      border: 0.5px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.25s var(--ease-spring);
-      z-index: 20;
+      transition: opacity 0.2s ease, transform 0.28s var(--ease-spring);
+      z-index: 30;
       white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .toast.show {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span id="statusDot" class="status-dot" title="OpenCode 状态"></span>
-      <h1>OpenCode 控制台</h1>
-    </div>
-    <div class="topbar-actions">
-      <button id="refreshBtn" class="icon-btn" title="刷新全部数据" aria-label="刷新">
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-          <polyline points="21 3 21 9 15 9" />
-        </svg>
-      </button>
-      <a class="link-btn" href="https://opencode.ai" target="_blank" rel="noopener noreferrer">Go 控制台 ↗</a>
-    </div>
-  </header>
-
-  <!-- 1. Control Panel -->
-  <div class="section-header">
-    <span class="section-title">自动调度</span>
-  </div>
-  <section class="card">
-    <div class="cell">
-      <div class="toggle-row">
-        <div>
-          <div class="cell-title">自动调用 OpenCode</div>
-          <div id="autoSub" class="cell-subtitle">正在读取配置…</div>
+  <div class="topbar-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo-wrap">
+          <img class="logo-img" src="/logo.png" alt="OpenCode" onerror="this.style.display='none'" />
+          <span id="statusDot" class="status-dot"></span>
         </div>
-        <label class="switch" aria-label="自动调用 OpenCode">
-          <input id="autoToggle" type="checkbox" checked />
-          <span class="switch-track"><span class="switch-thumb"></span></span>
+        <h1 data-i18n="appTitle">OpenCode 控制台</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="langBtn" class="pill-btn" title="Switch Language">EN</button>
+        <button id="refreshBtn" class="icon-btn" aria-label="Refresh">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+        </button>
+        <a class="pill-btn accent" href="https://opencode.ai" target="_blank" rel="noopener noreferrer">Go ↗</a>
+      </div>
+    </header>
+  </div>
+
+  <main class="content">
+    <!-- 1. Auto Delegation & Model Strategy -->
+    <div class="section-header">
+      <span class="section-title" data-i18n="secControl">自动调度</span>
+    </div>
+    <section class="card">
+      <div class="cell">
+        <div class="row-between">
+          <div>
+            <div class="cell-title" data-i18n="autoTitle">自动调用 OpenCode</div>
+            <div id="autoSub" class="cell-subtitle">…</div>
+          </div>
+          <label class="switch" aria-label="Toggle Auto Delegation">
+            <input id="autoToggle" type="checkbox" checked />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="cell">
+        <div id="strategyWrap" class="strategy-wrap">
+          <div class="mini-label">
+            <span data-i18n="strategyTitle">默认模型策略</span>
+          </div>
+          <div id="strategySeg" class="segmented" role="tablist">
+            <span class="seg-thumb"></span>
+            <button data-strategy="deepseek-free" class="active" data-i18n="stratFree">极省 Free</button>
+            <button data-strategy="deepseek-go" data-i18n="stratGo">均衡 Go</button>
+            <button data-strategy="deepseek-pro" data-i18n="stratPro">强力 Pro</button>
+          </div>
+
+          <div class="model-picker-row">
+            <div class="mini-label">
+              <span data-i18n="customModelLabel">指定首选模型（可选）</span>
+              <span id="modelCountHint" class="tabular"></span>
+            </div>
+            <select id="modelSelect" class="select-native" aria-label="Preferred Model">
+              <option value="" data-i18n="followStrategy">跟随策略自动选型（推荐）</option>
+            </select>
+            <div id="strategyCaption" class="mono-caption"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Account & Quick Login -->
+    <div class="section-header">
+      <span class="section-title" data-i18n="secAccount">账号与登录</span>
+    </div>
+    <section class="card">
+      <div class="cell">
+        <div class="row-between">
+          <div>
+            <div class="cell-title" data-i18n="authTitle">OpenCode 连接状态</div>
+            <div id="authPills" class="auth-pills">
+              <span class="auth-chip"><span class="skel" style="width:72px;height:12px;"></span></span>
+            </div>
+          </div>
+          <button id="loginBtn" class="pill-btn accent" data-i18n="loginBtn">登录 / 切换</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Live OpenCode Activity -->
+    <div class="section-header">
+      <span class="section-title" data-i18n="secLive">实时同步</span>
+      <div class="live-controls">
+        <label class="mini-toggle">
+          <input id="liveSyncToggle" type="checkbox" checked />
+          <span data-i18n="liveSync">实时</span>
         </label>
+        <span id="liveBadge" class="live-badge tabular">空闲</span>
       </div>
     </div>
-    <div class="cell">
-      <div id="strategyWrap" class="strategy-wrap">
-        <div class="cell-title" style="margin-bottom:7px;">默认模型策略</div>
-        <div id="strategySeg" class="segmented" role="tablist">
-          <button data-strategy="deepseek-free" class="active">极省 Free</button>
-          <button data-strategy="deepseek-go">均衡 Go</button>
-          <button data-strategy="deepseek-pro">强力 Pro</button>
+    <section class="card">
+      <div class="cell">
+        <select id="sessionSelect" class="select-native" aria-label="Select OpenCode Session">
+          <option value="">…</option>
+        </select>
+        <div id="sessionMeta" class="session-meta tabular"></div>
+        <div id="stallBanner" class="stall-banner">
+          <span data-i18n="stallWarn">当前任务超过 90 秒无新进展，可能卡住</span>
+          <button id="switchGoBtn" class="pill-btn" data-i18n="switchGo">切到 Go</button>
         </div>
-        <div id="strategyCaption" class="strategy-caption">优先: opencode/deepseek-v4.1-flash-free</div>
+        <div id="stepList" class="timeline">
+          <div class="empty"><span class="skel" style="width:140px;height:14px;"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Usage Analytics -->
+    <div class="section-header">
+      <span class="section-title" data-i18n="secUsage">用量统计</span>
+      <span id="freeSavingsBadge" class="savings-pill tabular">—</span>
+    </div>
+    <div id="rangeSeg" class="segmented" role="tablist">
+      <span class="seg-thumb"></span>
+      <button data-range="today" data-i18n="rangeToday">今日</button>
+      <button data-range="7d" class="active" data-i18n="range7d">7 天</button>
+      <button data-range="30d" data-i18n="range30d">30 天</button>
+      <button data-range="all" data-i18n="rangeAll">全部</button>
+    </div>
+
+    <div class="kpi-grid tabular">
+      <div class="kpi">
+        <div class="kpi-label" data-i18n="kpiTokens">总 Tokens</div>
+        <div id="kpiTokens" class="kpi-val"><span class="skel"></span></div>
+        <div id="kpiCache" class="kpi-sub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label" data-i18n="kpiSteps">调用步数</div>
+        <div id="kpiSteps" class="kpi-val"><span class="skel"></span></div>
+        <div id="kpiSessions" class="kpi-sub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label" data-i18n="kpiCost">估算费用</div>
+        <div id="kpiCost" class="kpi-val"><span class="skel"></span></div>
+        <div id="kpiFreeRatio" class="kpi-sub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label" data-i18n="kpiDays">活跃天数</div>
+        <div id="kpiDays" class="kpi-val"><span class="skel"></span></div>
+        <div id="kpiStreak" class="kpi-sub">—</div>
       </div>
     </div>
-  </section>
 
-  <!-- 2. Live OpenCode Sync -->
-  <div class="section-header">
-    <span class="section-title">实时同步</span>
-    <div class="live-controls">
-      <label class="mini-toggle" title="每 2.5 秒自动同步 OpenCode 运行动态">
-        <input id="liveSyncToggle" type="checkbox" checked />
-        <span>实时</span>
-      </label>
-      <span id="liveBadge" class="live-badge">空闲</span>
+    <div class="section-header">
+      <span class="section-title" data-i18n="secTiers">额度层级分布</span>
     </div>
-  </div>
-  <section class="card">
-    <div class="cell">
-      <select id="sessionSelect" class="session-select" aria-label="选择 OpenCode 会话">
-        <option value="">正在读取最近会话…</option>
-      </select>
-      <div id="sessionMeta" class="session-meta tabular"></div>
-      <div id="stepList" class="step-list">
-        <div class="empty">正在连接本地 OpenCode 记录…</div>
+    <section class="card">
+      <div class="cell">
+        <div id="tierBar" class="tier-bar"></div>
+        <div id="tierLegend" class="tier-legend tabular"></div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- 3. Usage Analytics -->
-  <div class="section-header">
-    <span class="section-title">用量统计</span>
-  </div>
-  <div id="rangeSeg" class="segmented" role="tablist">
-    <button data-range="today">今日</button>
-    <button data-range="7d" class="active">7 天</button>
-    <button data-range="30d">30 天</button>
-    <button data-range="all">全部</button>
-  </div>
+    <div class="section-header">
+      <span class="section-title" data-i18n="secActivity">每日活跃</span>
+    </div>
+    <section class="card">
+      <div class="cell">
+        <div class="chart-wrap">
+          <div class="chart-grid-line" style="top:16px;"></div>
+          <div class="chart-grid-line" style="top:42px;"></div>
+          <div id="activityChart" class="chart tabular"></div>
+        </div>
+      </div>
+    </section>
 
-  <div class="kpi-grid tabular">
-    <div class="kpi">
-      <div class="kpi-label">总 Tokens</div>
-      <div id="kpiTokens" class="kpi-val">—</div>
-      <div id="kpiCache" class="kpi-sub">缓存命中 —</div>
+    <div class="section-header">
+      <span class="section-title" data-i18n="secModels">模型明细</span>
     </div>
-    <div class="kpi">
-      <div class="kpi-label">调用步数</div>
-      <div id="kpiSteps" class="kpi-val">—</div>
-      <div id="kpiSessions" class="kpi-sub">会话 —</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">估算费用</div>
-      <div id="kpiCost" class="kpi-val">—</div>
-      <div id="kpiFreeRatio" class="kpi-sub">免费占比 —</div>
-    </div>
-    <div class="kpi">
-      <div class="kpi-label">活跃天数</div>
-      <div id="kpiDays" class="kpi-val">—</div>
-      <div id="kpiStreak" class="kpi-sub">连续 — 天</div>
-    </div>
-  </div>
+    <section id="modelList" class="card tabular">
+      <div class="empty"><span class="skel" style="width:160px;height:14px;"></span></div>
+    </section>
 
-  <div class="section-header">
-    <span class="section-title">额度层级分布</span>
-  </div>
-  <section class="card">
-    <div class="cell">
-      <div id="tierBar" class="tier-bar"></div>
-      <div id="tierLegend" class="tier-legend tabular"></div>
-    </div>
-  </section>
+    <div id="footerNote" class="footer-note tabular"></div>
+  </main>
 
-  <div class="section-header">
-    <span class="section-title">每日活跃</span>
-  </div>
-  <section class="card">
-    <div class="cell">
-      <div id="activityChart" class="chart tabular"></div>
-    </div>
-  </section>
-
-  <div class="section-header">
-    <span class="section-title">模型明细</span>
-  </div>
-  <section id="modelList" class="card tabular">
-    <div class="empty">加载中…</div>
-  </section>
-
-  <div id="footerNote" class="footer-note tabular"></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script>
+    const I18N = {
+      zh: {
+        appTitle: 'OpenCode 控制台',
+        secControl: '自动调度',
+        autoTitle: '自动调用 OpenCode',
+        autoOnSub: '已开启：编码与重度分析自动委派给 OpenCode',
+        autoOffSub: '已暂停：仅在你明确提到 opencode 时调用',
+        strategyTitle: '默认模型策略',
+        stratFree: '极省 Free',
+        stratGo: '均衡 Go',
+        stratPro: '强力 Pro',
+        customModelLabel: '指定首选模型（可选）',
+        followStrategy: '跟随策略自动选型（推荐）',
+        modelsCount: (n) => `本机 ${n} 个模型`,
+        primaryPrefix: '当前优先: ',
+        secAccount: '账号与登录',
+        authTitle: 'OpenCode 连接状态',
+        loginBtn: '登录 / 切换',
+        notLoggedIn: '未登录 OpenCode',
+        cliMissing: '未检测到 opencode CLI',
+        loginOpened: '已在终端打开 opencode auth login，完成后点刷新',
+        loginCopied: '已复制命令：opencode auth login',
+        secLive: '实时同步',
+        liveSync: '实时',
+        idle: '空闲',
+        running: '运行中',
+        stalled: '可能卡住',
+        stallWarn: '超过 90 秒无新进展，可能卡住',
+        switchGo: '切到 Go',
+        noDb: '未找到本地 OpenCode 数据库（opencode.db）',
+        noSessions: '运行一次 OpenCode 任务后将在此实时显示',
+        noSteps: '该会话暂无工具步骤记录',
+        untitled: '未命名会话',
+        filesUnit: '文件',
+        secUsage: '用量统计',
+        freeRate: (p) => `免费省流 ${p}%`,
+        rangeToday: '今日',
+        range7d: '7 天',
+        range30d: '30 天',
+        rangeAll: '全部',
+        kpiTokens: '总 Tokens',
+        kpiSteps: '调用步数',
+        kpiCost: '估算费用',
+        kpiDays: '活跃天数',
+        cacheRead: (v) => `缓存读 ${v}`,
+        sessionsPrompts: (s, p) => `${s} 会话 · ${p} 提问`,
+        freeShare: (p) => `免费占比 ${p}%`,
+        daysVal: (d) => `${d} 天`,
+        streakSub: (d) => `连续 ${d} 天`,
+        secTiers: '额度层级分布',
+        noUsage: '当前时间范围暂无消耗',
+        secActivity: '每日活跃',
+        noActivity: '暂无活跃记录',
+        secModels: '模型明细',
+        noModels: '当前时间范围暂无模型调用',
+        stepsUnit: '步',
+        footer: (t) => `上次更新 ${t} · 数据来自 opencode stats`,
+        toastAutoOn: '已开启自动调用 OpenCode',
+        toastAutoOff: '已暂停自动调用 OpenCode',
+        toastStrat: (s) => `已切换策略：${s}`,
+        toastModel: (m) => m ? `首选模型：${m}` : '已恢复跟随策略自动选型',
+        toastLiveOn: '已开启实时同步',
+        toastLiveOff: '已暂停实时同步',
+        toastFail: (e) => `同步失败：${e}`,
+        agoJust: '刚刚',
+        agoSec: (n) => `${n}秒前`,
+        agoMin: (n) => `${n}分钟前`,
+        agoHr: (n) => `${n}小时前`,
+        agoDay: (n) => `${n}天前`,
+        actions: { read: '读取', edit: '编辑', write: '写入', shell: '命令', bash: '命令', grep: '搜索', glob: '查找', list: '目录', webfetch: '网页', task: '子任务', reply: '回复', reasoning: '思考' },
+        reasoningPlaceholder: '正在推理中…',
+        tierGroup: { free: '免费模型 (Free)', go: 'OpenCode Go', api: '自有 API' },
+      },
+      en: {
+        appTitle: 'OpenCode Console',
+        secControl: 'Auto Delegation',
+        autoTitle: 'Auto-Delegate to OpenCode',
+        autoOnSub: 'Active: coding & heavy analysis route to OpenCode',
+        autoOffSub: 'Paused: only invoked when you mention opencode',
+        strategyTitle: 'Model Strategy',
+        stratFree: 'Free First',
+        stratGo: 'Go Fast',
+        stratPro: 'Pro Deep',
+        customModelLabel: 'Preferred Model (Optional)',
+        followStrategy: 'Follow active strategy (Recommended)',
+        modelsCount: (n) => `${n} local models`,
+        primaryPrefix: 'Primary: ',
+        secAccount: 'Account & Sign-In',
+        authTitle: 'OpenCode Connection',
+        loginBtn: 'Sign In / Switch',
+        notLoggedIn: 'Not signed in',
+        cliMissing: 'opencode CLI not found',
+        loginOpened: 'Opened Terminal for opencode auth login',
+        loginCopied: 'Copied: opencode auth login',
+        secLive: 'Live Sync',
+        liveSync: 'Live',
+        idle: 'Idle',
+        running: 'Running',
+        stalled: 'Stalled',
+        stallWarn: 'No progress for 90s+, may be stalled',
+        switchGo: 'Switch Go',
+        noDb: 'Local OpenCode database (opencode.db) not found',
+        noSessions: 'Live steps will appear here once OpenCode runs',
+        noSteps: 'No tool steps recorded in this session',
+        untitled: 'Untitled Session',
+        filesUnit: 'files',
+        secUsage: 'Usage Analytics',
+        freeRate: (p) => `${p}% Free`,
+        rangeToday: 'Today',
+        range7d: '7D',
+        range30d: '30D',
+        rangeAll: 'All',
+        kpiTokens: 'Total Tokens',
+        kpiSteps: 'Steps',
+        kpiCost: 'Est. Cost',
+        kpiDays: 'Active Days',
+        cacheRead: (v) => `Cache read ${v}`,
+        sessionsPrompts: (s, p) => `${s} sessions · ${p} prompts`,
+        freeShare: (p) => `Free share ${p}%`,
+        daysVal: (d) => `${d}d`,
+        streakSub: (d) => `${d}d streak`,
+        secTiers: 'Tier Breakdown',
+        noUsage: 'No usage in this range',
+        secActivity: 'Daily Activity',
+        noActivity: 'No activity yet',
+        secModels: 'Models',
+        noModels: 'No model calls in this range',
+        stepsUnit: 'steps',
+        footer: (t) => `Updated ${t} · via opencode stats`,
+        toastAutoOn: 'Auto-delegation enabled',
+        toastAutoOff: 'Auto-delegation paused',
+        toastStrat: (s) => `Strategy: ${s}`,
+        toastModel: (m) => m ? `Primary model: ${m}` : 'Following strategy defaults',
+        toastLiveOn: 'Live sync resumed',
+        toastLiveOff: 'Live sync paused',
+        toastFail: (e) => `Sync failed: ${e}`,
+        agoJust: 'just now',
+        agoSec: (n) => `${n}s ago`,
+        agoMin: (n) => `${n}m ago`,
+        agoHr: (n) => `${n}h ago`,
+        agoDay: (n) => `${n}d ago`,
+        actions: { read: 'Read', edit: 'Edit', write: 'Write', shell: 'Shell', bash: 'Shell', grep: 'Search', glob: 'Find', list: 'List', webfetch: 'Web', task: 'Task', reply: 'Reply', reasoning: 'Think' },
+        reasoningPlaceholder: 'Reasoning…',
+        tierGroup: { free: 'Free Models', go: 'OpenCode Go', api: 'Custom API' },
+      },
+    };
+
     const state = {
+      lang: 'zh',
       autoDelegate: true,
       strategy: 'deepseek-free',
+      customModel: '',
       strategies: {},
+      availableModels: [],
       range: '7d',
       liveSync: true,
       selectedSessionId: '',
+      expandedSteps: new Set(),
       isBusy: false,
+      stalled: false,
       liveTimer: null,
+      lastAuth: null,
+      lastLive: null,
+      lastStats: null,
     };
 
     const $ = (id) => document.getElementById(id);
+    const t = () => I18N[state.lang] || I18N.zh;
 
     function getSidecarToken() {
       const injected = window.__ANTIGRAVITY_SIDECAR_CONFIG__;
-      if (injected && typeof injected.token === 'string' && injected.token) {
-        return injected.token;
-      }
+      if (injected && typeof injected.token === 'string' && injected.token) return injected.token;
       const rawSearch =
         typeof window.__ANTIGRAVITY_SIDECAR_SEARCH__ === 'string' && window.__ANTIGRAVITY_SIDECAR_SEARCH__
           ? window.__ANTIGRAVITY_SIDECAR_SEARCH__
@@ -754,14 +1116,9 @@
       const token = getSidecarToken();
       const headers = { ...(options.headers || {}) };
       if (token) headers['x-sidecar-token'] = token;
-      if (options.body && !headers['Content-Type']) {
-        headers['Content-Type'] = 'application/json';
-      }
+      if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
       const res = await fetch(path, { ...options, headers });
-      if (!res.ok) {
-        const text = await res.text().catch(() => '');
-        throw new Error(text || `HTTP ${res.status}`);
-      }
+      if (!res.ok) throw new Error((await res.text().catch(() => '')) || `HTTP ${res.status}`);
       return res.json();
     }
 
@@ -771,7 +1128,11 @@
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
     function fmtNum(n) {
@@ -789,111 +1150,181 @@
       return '$' + v.toFixed(2);
     }
 
+    function fmtDuration(ms) {
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
     function fmtAgo(ts) {
       if (!ts) return '';
       const diff = Math.max(0, Math.floor((Date.now() - ts) / 1000));
-      if (diff < 5) return '刚刚';
-      if (diff < 60) return `${diff}秒前`;
-      if (diff < 3600) return `${Math.floor(diff / 60)}分钟前`;
-      if (diff < 86400) return `${Math.floor(diff / 3600)}小时前`;
-      return `${Math.floor(diff / 86400)}天前`;
+      const d = t();
+      if (diff < 5) return d.agoJust;
+      if (diff < 60) return d.agoSec(diff);
+      if (diff < 3600) return d.agoMin(Math.floor(diff / 60));
+      if (diff < 86400) return d.agoHr(Math.floor(diff / 3600));
+      return d.agoDay(Math.floor(diff / 86400));
+    }
+
+    /* Sliding Segmented Control Positioning */
+    function syncSegThumb(segEl) {
+      const thumb = segEl?.querySelector('.seg-thumb');
+      const active = segEl?.querySelector('button.active');
+      if (!thumb || !active) return;
+      thumb.style.width = active.offsetWidth + 'px';
+      thumb.style.transform = `translateX(${active.offsetLeft - 2}px)`;
+    }
+
+    function syncAllThumbs() {
+      syncSegThumb($('strategySeg'));
+      syncSegThumb($('rangeSeg'));
+    }
+
+    function applyLanguage() {
+      const dict = t();
+      document.documentElement.lang = state.lang === 'en' ? 'en' : 'zh-CN';
+      $('langBtn').textContent = state.lang === 'en' ? '中' : 'EN';
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        const key = el.dataset.i18n;
+        if (typeof dict[key] === 'string') el.textContent = dict[key];
+      });
+      renderSettings();
+      renderModelSelect();
+      if (state.lastAuth) renderAuth(state.lastAuth);
+      if (state.lastLive) renderLive(state.lastLive);
+      if (state.lastStats) renderStats(state.lastStats);
+      requestAnimationFrame(syncAllThumbs);
     }
 
     function updateStatusDot() {
       const dot = $('statusDot');
       dot.className = 'status-dot';
-      if (state.isBusy) {
-        dot.classList.add('busy');
-        dot.title = 'OpenCode 正在执行任务';
-      } else if (!state.autoDelegate) {
-        dot.classList.add('paused');
-        dot.title = '自动调用已暂停';
-      } else {
-        dot.title = '自动调用已开启';
-      }
+      if (state.stalled) dot.classList.add('stalled');
+      else if (state.isBusy) dot.classList.add('busy');
+      else if (!state.autoDelegate) dot.classList.add('paused');
     }
 
     function renderSettings() {
+      const dict = t();
       $('autoToggle').checked = state.autoDelegate;
-      $('autoSub').textContent = state.autoDelegate
-        ? '已开启：编码与重度分析自动委派给 OpenCode'
-        : '已暂停：仅在你明确提到 opencode 时调用';
+      $('autoSub').textContent = state.autoDelegate ? dict.autoOnSub : dict.autoOffSub;
       $('strategyWrap').classList.toggle('dimmed', !state.autoDelegate);
 
       document.querySelectorAll('#strategySeg button').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.strategy === state.strategy);
       });
+      syncSegThumb($('strategySeg'));
 
       const strat = state.strategies[state.strategy];
-      $('strategyCaption').textContent = strat
-        ? `优先: ${strat.primaryModel}`
-        : `策略: ${state.strategy}`;
+      const activePrimary = state.customModel || strat?.primaryModel || state.strategy;
+      $('strategyCaption').textContent = `${dict.primaryPrefix}${activePrimary}`;
       updateStatusDot();
     }
 
-    async function loadSettings() {
-      try {
-        const data = await apiFetch('/api/settings');
-        if (data?.ok) {
-          state.autoDelegate = Boolean(data.autoDelegate);
-          state.strategy = data.strategy || 'deepseek-free';
-          state.strategies = {};
-          (data.strategies || []).forEach((s) => { state.strategies[s.id] = s; });
-          renderSettings();
+    function renderModelSelect() {
+      const dict = t();
+      const select = $('modelSelect');
+      const models = state.availableModels || [];
+      $('modelCountHint').textContent = models.length ? dict.modelsCount(models.length) : '';
+
+      const groups = { free: [], go: [], api: [] };
+      models.forEach((m) => (groups[m.tier] || groups.api).push(m));
+
+      let html = `<option value="">${esc(dict.followStrategy)}</option>`;
+      for (const tier of ['free', 'go', 'api']) {
+        if (!groups[tier].length) continue;
+        html += `<optgroup label="${esc(dict.tierGroup[tier])}">`;
+        for (const m of groups[tier]) {
+          html += `<option value="${esc(m.fullId)}" ${m.fullId === state.customModel ? 'selected' : ''}>${esc(m.fullId)}</option>`;
         }
-      } catch (err) {
-        $('autoSub').textContent = '配置读取失败';
+        html += '</optgroup>';
       }
+      if (state.customModel && !models.some((m) => m.fullId === state.customModel)) {
+        html += `<option value="${esc(state.customModel)}" selected>${esc(state.customModel)}</option>`;
+      }
+      select.innerHTML = html;
+      select.value = state.customModel || '';
     }
 
-    async function updateSettings(patch, toastMsg) {
-      const prev = { autoDelegate: state.autoDelegate, strategy: state.strategy };
-      if (typeof patch.autoDelegate === 'boolean') state.autoDelegate = patch.autoDelegate;
-      if (typeof patch.strategy === 'string') state.strategy = patch.strategy;
-      renderSettings();
-
-      try {
-        const res = await apiFetch('/api/settings', {
-          method: 'POST',
-          body: JSON.stringify(patch),
-        });
-        if (!res?.ok) throw new Error(res?.error || '保存失败');
-        state.autoDelegate = Boolean(res.autoDelegate);
-        state.strategy = res.strategy || state.strategy;
-        renderSettings();
-        showToast(toastMsg);
-      } catch (err) {
-        state.autoDelegate = prev.autoDelegate;
-        state.strategy = prev.strategy;
-        renderSettings();
-        showToast('同步失败：' + (err.message || '未知错误'));
+    function renderAuth(data) {
+      state.lastAuth = data;
+      const dict = t();
+      const container = $('authPills');
+      if (!data?.installed) {
+        container.innerHTML = `<span class="auth-chip warn"><span class="dot"></span>${esc(dict.cliMissing)}</span>`;
+        return;
       }
+      if (!data.loggedIn || !data.accounts?.length) {
+        container.innerHTML = `<span class="auth-chip warn"><span class="dot"></span>${esc(dict.notLoggedIn)}</span>`;
+        return;
+      }
+      container.innerHTML = data.accounts
+        .map((a) => {
+          const text = a.account && a.account !== a.provider ? `${a.provider} · ${a.account}` : a.provider;
+          return `<span class="auth-chip"><span class="dot"></span>${esc(text)}</span>`;
+        })
+        .join('');
+    }
+
+    function stepIconSvg(action) {
+      const p = 'width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+      if (action === 'read' || action === 'list') {
+        return `<svg ${p}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+      }
+      if (action === 'edit' || action === 'write') {
+        return `<svg ${p}><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
+      }
+      if (action === 'shell' || action === 'bash') {
+        return `<svg ${p}><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>`;
+      }
+      if (action === 'grep' || action === 'glob') {
+        return `<svg ${p}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`;
+      }
+      if (action === 'reasoning') {
+        return `<svg ${p}><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/></svg>`;
+      }
+      return `<svg ${p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>`;
     }
 
     function renderLive(data) {
+      state.lastLive = data;
+      const dict = t();
       const badge = $('liveBadge');
       const select = $('sessionSelect');
       const meta = $('sessionMeta');
       const list = $('stepList');
+      const banner = $('stallBanner');
 
       state.isBusy = Boolean(data?.isBusy);
+      state.stalled = Boolean(data?.stalled);
       updateStatusDot();
 
-      badge.textContent = state.isBusy ? '运行中' : '空闲';
-      badge.classList.toggle('running', state.isBusy);
+      badge.className = 'live-badge tabular';
+      if (state.stalled) {
+        badge.classList.add('stalled');
+        badge.textContent = `${dict.stalled} ${fmtDuration(data.elapsedMs)}`;
+      } else if (state.isBusy) {
+        badge.classList.add('running');
+        badge.textContent = data.elapsedMs ? `${dict.running} ${fmtDuration(data.elapsedMs)}` : dict.running;
+      } else {
+        badge.textContent = dict.idle;
+      }
+      banner.classList.toggle('show', state.stalled);
 
       if (!data?.available) {
-        select.innerHTML = '<option value="">未检测到本地 OpenCode 记录</option>';
+        select.innerHTML = `<option value="">${esc(dict.noDb)}</option>`;
         meta.textContent = '';
-        list.innerHTML = `<div class="empty">${data?.reason || data?.error || '暂无运行记录'}</div>`;
+        list.innerHTML = `<div class="empty">${esc(data?.error || dict.noDb)}</div>`;
         return;
       }
 
       const sessions = data.sessions || [];
       if (!sessions.length) {
-        select.innerHTML = '<option value="">暂无会话记录</option>';
+        select.innerHTML = `<option value="">${esc(dict.noSessions)}</option>`;
         meta.textContent = '';
-        list.innerHTML = '<div class="empty">运行一次 OpenCode 任务后将在此实时显示</div>';
+        list.innerHTML = `<div class="empty">${esc(dict.noSessions)}</div>`;
         return;
       }
 
@@ -904,8 +1335,8 @@
         .map((s) => {
           const prefix = s.isRunning ? '● ' : '';
           const proj = s.project ? `[${s.project}] ` : '';
-          const title = (s.title || '未命名会话').replace(/</g, '&lt;');
-          return `<option value="${s.id}" ${s.id === activeId ? 'selected' : ''}>${prefix}${proj}${title}</option>`;
+          const title = esc(s.title || dict.untitled);
+          return `<option value="${esc(s.id)}" ${s.id === activeId ? 'selected' : ''}>${prefix}${esc(proj)}${title}</option>`;
         })
         .join('');
 
@@ -913,65 +1344,61 @@
       const parts = [];
       if (active.model) parts.push(active.model);
       if (active.totalTokens) parts.push(`${fmtNum(active.totalTokens)} tok`);
-      if (active.filesChanged) parts.push(`${active.filesChanged} 文件`);
-      meta.innerHTML = `<span>${parts.join(' · ') || active.project || '本地会话'}</span><span>${fmtAgo(active.timeUpdated)}</span>`;
+      if (active.filesChanged) parts.push(`${active.filesChanged} ${dict.filesUnit}`);
+      meta.innerHTML = `<span>${esc(parts.join(' · ') || active.project || '')}</span><span>${esc(fmtAgo(active.timeUpdated))}</span>`;
 
       const steps = data.steps || [];
       if (!steps.length) {
-        list.innerHTML = '<div class="empty">该会话暂无工具步骤记录</div>';
+        list.innerHTML = `<div class="empty">${esc(dict.noSteps)}</div>`;
         return;
       }
 
       list.innerHTML = steps
-        .map((st) => {
-          const safeDetail = String(st.detail || '').replace(/</g, '&lt;');
-          const safeLabel = String(st.label || '').replace(/</g, '&lt;');
+        .map((st, idx) => {
+          const stepKey = `${activeId}:${st.timeUpdated}:${idx}`;
+          const expanded = state.expandedSteps.has(stepKey);
+          const actionLabel = dict.actions[st.action] || st.action;
+          const detail = st.detail || dict.reasoningPlaceholder;
+          const full = st.fullDetail || detail;
           return `
-            <div class="step-item" title="${safeDetail}">
-              <span class="step-dot ${st.status}"></span>
-              <span class="step-tag">${safeLabel}</span>
-              <span class="step-detail">${safeDetail}</span>
-              <span class="step-time">${fmtAgo(st.timeUpdated)}</span>
+            <div class="step-item ${expanded ? 'expanded' : ''}" data-step-key="${esc(stepKey)}">
+              <div class="step-head">
+                <span class="step-ico ${st.status}">${stepIconSvg(st.action)}</span>
+                <span class="step-tag">${esc(actionLabel)}</span>
+                <span class="step-detail">${esc(detail)}</span>
+                <span class="step-time">${esc(fmtAgo(st.timeUpdated))}</span>
+              </div>
+              <div class="step-full">${esc(full)}</div>
             </div>
           `;
         })
         .join('');
     }
 
-    async function loadLive() {
-      try {
-        const q = state.selectedSessionId
-          ? `?sessionId=${encodeURIComponent(state.selectedSessionId)}`
-          : '';
-        const data = await apiFetch(`/api/live${q}`);
-        renderLive(data);
-      } catch {
-        // Keep last live frame silently on transient poll error
-      }
-    }
-
     function renderStats(data) {
+      state.lastStats = data;
+      const dict = t();
       if (!data?.ok) {
-        $('modelList').innerHTML = `<div class="empty">无法读取 OpenCode 用量：${(data?.error || '请确认已安装 opencode CLI').replace(/</g, '&lt;')}</div>`;
+        $('modelList').innerHTML = `<div class="empty">${esc(data?.error || dict.cliMissing)}</div>`;
         return;
       }
 
       const s = data.summary || {};
-      const t = s.tokens || {};
+      const tok = s.tokens || {};
       const tiers = data.tiers || { free: {}, go: {}, api: {} };
       const totalTierTok = (tiers.free?.totalTokens || 0) + (tiers.go?.totalTokens || 0) + (tiers.api?.totalTokens || 0);
       const freePct = totalTierTok > 0 ? Math.round(((tiers.free?.totalTokens || 0) / totalTierTok) * 100) : 0;
 
-      $('kpiTokens').textContent = fmtNum(t.total);
-      $('kpiCache').textContent = `缓存读 ${fmtNum(t.cacheRead)}`;
+      $('freeSavingsBadge').textContent = dict.freeRate(freePct);
+      $('kpiTokens').textContent = fmtNum(tok.total);
+      $('kpiCache').textContent = dict.cacheRead(fmtNum(tok.cacheRead));
       $('kpiSteps').textContent = fmtNum(s.steps);
-      $('kpiSessions').textContent = `${s.sessions || 0} 会话 · ${s.prompts || 0} 提问`;
+      $('kpiSessions').textContent = dict.sessionsPrompts(s.sessions || 0, s.prompts || 0);
       $('kpiCost').textContent = fmtCost(s.cost);
-      $('kpiFreeRatio').textContent = `免费占比 ${freePct}%`;
-      $('kpiDays').textContent = `${s.activeDays || 0} 天`;
-      $('kpiStreak').textContent = `连续 ${s.streak || 0} 天`;
+      $('kpiFreeRatio').textContent = dict.freeShare(freePct);
+      $('kpiDays').textContent = dict.daysVal(s.activeDays || 0);
+      $('kpiStreak').textContent = dict.streakSub(s.streak || 0);
 
-      // Tier distribution
       const bar = $('tierBar');
       const legend = $('tierLegend');
       if (totalTierTok > 0) {
@@ -992,62 +1419,139 @@
           .join('');
       } else {
         bar.innerHTML = '';
-        legend.innerHTML = '<span style="color:var(--label-3)">当前时间范围暂无消耗</span>';
+        legend.innerHTML = `<span style="color:var(--label-3)">${esc(dict.noUsage)}</span>`;
       }
 
-      // Activity chart
       const chart = $('activityChart');
       const activity = (data.activity || []).slice(-10);
       if (activity.length) {
         const maxSteps = Math.max(1, ...activity.map((a) => a.steps || 0));
         chart.innerHTML = activity
           .map((a) => {
-            const h = Math.max(4, Math.round(((a.steps || 0) / maxSteps) * 44));
+            const h = Math.max(4, Math.round(((a.steps || 0) / maxSteps) * 52));
             const label = String(a.date || '').slice(5);
             return `
-              <div class="bar-col" title="${a.date}: ${a.steps} 步">
+              <div class="bar-col" title="${esc(a.date)}: ${a.steps} ${esc(dict.stepsUnit)}">
                 <div class="bar" style="height:${h}px"></div>
-                <div class="bar-lbl">${label}</div>
+                <div class="bar-lbl">${esc(label)}</div>
               </div>
             `;
           })
           .join('');
       } else {
-        chart.innerHTML = '<div class="empty" style="width:100%">暂无活跃记录</div>';
+        chart.innerHTML = `<div class="empty" style="width:100%">${esc(dict.noActivity)}</div>`;
       }
 
-      // Models
       const models = data.models || [];
       const modelList = $('modelList');
       if (!models.length) {
-        modelList.innerHTML = '<div class="empty">当前时间范围暂无模型调用</div>';
+        modelList.innerHTML = `<div class="empty">${esc(dict.noModels)}</div>`;
       } else {
         modelList.innerHTML = models
           .map((m) => `
             <div class="model-row">
               <div class="model-left">
-                <span class="tier-pill ${m.tier}">${m.tier}</span>
-                <span class="model-name" title="${m.key}">${m.id}</span>
+                <span class="tier-pill ${m.tier}">${esc(m.tier)}</span>
+                <span class="model-name" title="${esc(m.key)}">${esc(m.id)}</span>
               </div>
               <div class="model-right">
                 <div class="model-tok">${fmtNum(m.totalTokens)}</div>
-                <div class="model-sub">${m.steps} 步 · ${fmtCost(m.cost)}</div>
+                <div class="model-sub">${m.steps} ${esc(dict.stepsUnit)} · ${fmtCost(m.cost)}</div>
               </div>
             </div>
           `)
           .join('');
       }
 
-      const timeStr = new Date(data.updatedAt || Date.now()).toLocaleTimeString('zh-CN', { hour12: false });
-      $('footerNote').textContent = `上次更新 ${timeStr} · 本地统计来自 opencode stats`;
+      const timeStr = new Date(data.updatedAt || Date.now()).toLocaleTimeString(
+        state.lang === 'en' ? 'en-US' : 'zh-CN',
+        { hour12: false }
+      );
+      $('footerNote').textContent = dict.footer(timeStr);
+    }
+
+    async function loadSettings() {
+      try {
+        const data = await apiFetch('/api/settings');
+        if (data?.ok) {
+          state.autoDelegate = Boolean(data.autoDelegate);
+          state.strategy = data.strategy || 'deepseek-free';
+          state.customModel = data.customModel || '';
+          state.lang = data.lang === 'en' ? 'en' : 'zh';
+          state.strategies = {};
+          (data.strategies || []).forEach((s) => { state.strategies[s.id] = s; });
+          applyLanguage();
+        }
+      } catch {
+        applyLanguage();
+      }
+    }
+
+    async function updateSettings(patch, toastMsg) {
+      const prev = {
+        autoDelegate: state.autoDelegate,
+        strategy: state.strategy,
+        customModel: state.customModel,
+        lang: state.lang,
+      };
+      Object.assign(state, patch);
+      if (patch.lang) applyLanguage();
+      else renderSettings();
+
+      try {
+        const res = await apiFetch('/api/settings', {
+          method: 'POST',
+          body: JSON.stringify(patch),
+        });
+        if (!res?.ok) throw new Error(res?.error || 'error');
+        state.autoDelegate = Boolean(res.autoDelegate);
+        state.strategy = res.strategy || state.strategy;
+        state.customModel = res.customModel ?? state.customModel;
+        state.lang = res.lang === 'en' ? 'en' : 'zh';
+        if (patch.lang) applyLanguage();
+        else renderSettings();
+        if (toastMsg) showToast(toastMsg);
+      } catch (err) {
+        Object.assign(state, prev);
+        applyLanguage();
+        showToast(t().toastFail(err.message || 'unknown'));
+      }
+    }
+
+    async function loadAuth() {
+      try {
+        renderAuth(await apiFetch('/api/auth'));
+      } catch {
+        renderAuth({ installed: false, loggedIn: false, accounts: [] });
+      }
+    }
+
+    async function loadModels(force = false) {
+      try {
+        const data = await apiFetch(`/api/models?refresh=${force ? '1' : '0'}`);
+        if (data?.ok) {
+          state.availableModels = data.models || [];
+          renderModelSelect();
+        }
+      } catch {
+        // Keep current options
+      }
+    }
+
+    async function loadLive() {
+      try {
+        const q = state.selectedSessionId ? `?sessionId=${encodeURIComponent(state.selectedSessionId)}` : '';
+        renderLive(await apiFetch(`/api/live${q}`));
+      } catch {
+        // Keep previous live state silently
+      }
     }
 
     async function loadStats(force = false) {
       try {
-        const data = await apiFetch(`/api/stats?range=${encodeURIComponent(state.range)}&refresh=${force ? '1' : '0'}`);
-        renderStats(data);
+        renderStats(await apiFetch(`/api/stats?range=${encodeURIComponent(state.range)}&refresh=${force ? '1' : '0'}`));
       } catch (err) {
-        $('modelList').innerHTML = `<div class="empty">加载失败：${(err.message || '').replace(/</g, '&lt;')}</div>`;
+        $('modelList').innerHTML = `<div class="empty">${esc(err.message || '')}</div>`;
       }
     }
 
@@ -1055,25 +1559,50 @@
       clearInterval(state.liveTimer);
       if (!state.liveSync) return;
       state.liveTimer = setInterval(() => {
-        if (!document.hidden && state.liveSync) {
-          loadLive();
-        }
+        if (!document.hidden && state.liveSync) loadLive();
       }, 2500);
     }
 
-    // Event bindings
+    /* Event Handlers */
+    $('langBtn').addEventListener('click', () => {
+      const nextLang = state.lang === 'zh' ? 'en' : 'zh';
+      updateSettings({ lang: nextLang }, '');
+    });
+
     $('autoToggle').addEventListener('change', (e) => {
       const enabled = e.target.checked;
-      updateSettings(
-        { autoDelegate: enabled },
-        enabled ? '已开启自动调用 OpenCode' : '已暂停自动调用 OpenCode'
-      );
+      updateSettings({ autoDelegate: enabled }, enabled ? t().toastAutoOn : t().toastAutoOff);
     });
 
     $('strategySeg').addEventListener('click', (e) => {
       const btn = e.target.closest('button[data-strategy]');
       if (!btn || btn.dataset.strategy === state.strategy) return;
-      updateSettings({ strategy: btn.dataset.strategy }, `已切换策略：${btn.textContent}`);
+      updateSettings({ strategy: btn.dataset.strategy }, t().toastStrat(btn.textContent));
+    });
+
+    $('modelSelect').addEventListener('change', (e) => {
+      const val = e.target.value;
+      updateSettings({ customModel: val }, t().toastModel(val));
+    });
+
+    $('loginBtn').addEventListener('click', async () => {
+      try {
+        const res = await apiFetch('/api/auth/login', { method: 'POST', body: '{}' });
+        if (res?.launched === 'terminal') {
+          showToast(t().loginOpened);
+        } else {
+          if (navigator.clipboard && res?.command) {
+            await navigator.clipboard.writeText(res.command).catch(() => {});
+          }
+          showToast(t().loginCopied);
+        }
+      } catch (err) {
+        showToast(t().toastFail(err.message || 'error'));
+      }
+    });
+
+    $('switchGoBtn').addEventListener('click', () => {
+      updateSettings({ strategy: 'deepseek-go', customModel: '' }, t().toastStrat(t().stratGo));
     });
 
     $('rangeSeg').addEventListener('click', (e) => {
@@ -1083,6 +1612,7 @@
       document.querySelectorAll('#rangeSeg button').forEach((b) => {
         b.classList.toggle('active', b.dataset.range === state.range);
       });
+      syncSegThumb($('rangeSeg'));
       loadStats(false);
     });
 
@@ -1091,10 +1621,10 @@
       if (state.liveSync) {
         loadLive();
         startLiveLoop();
-        showToast('已开启实时同步');
+        showToast(t().toastLiveOn);
       } else {
         clearInterval(state.liveTimer);
-        showToast('已暂停实时同步');
+        showToast(t().toastLiveOff);
       }
     });
 
@@ -1103,22 +1633,37 @@
       loadLive();
     });
 
-    $('refreshBtn').addEventListener('click', async () => {
-      const btn = $('refreshBtn');
-      btn.classList.add('spinning');
-      await Promise.all([loadSettings(), loadLive(), loadStats(true)]);
-      setTimeout(() => btn.classList.remove('spinning'), 300);
-    });
-
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && state.liveSync) {
-        loadLive();
+    $('stepList').addEventListener('click', (e) => {
+      const item = e.target.closest('.step-item[data-step-key]');
+      if (!item) return;
+      const key = item.dataset.stepKey;
+      if (state.expandedSteps.has(key)) {
+        state.expandedSteps.delete(key);
+        item.classList.remove('expanded');
+      } else {
+        state.expandedSteps.add(key);
+        item.classList.add('expanded');
       }
     });
 
-    // Initial boot
-    Promise.all([loadSettings(), loadLive(), loadStats(false)]).then(() => {
-      startLiveLoop();
+    $('refreshBtn').addEventListener('click', async () => {
+      const btn = $('refreshBtn');
+      btn.classList.add('spinning');
+      await Promise.all([loadSettings(), loadAuth(), loadModels(true), loadLive(), loadStats(true)]);
+      setTimeout(() => btn.classList.remove('spinning'), 300);
+    });
+
+    window.addEventListener('resize', syncAllThumbs);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.liveSync) loadLive();
+    });
+
+    /* Boot */
+    loadSettings().then(() => {
+      Promise.all([loadAuth(), loadModels(false), loadLive(), loadStats(false)]).then(() => {
+        startLiveLoop();
+        requestAnimationFrame(syncAllThumbs);
+      });
     });
   </script>
 </body>
