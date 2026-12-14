@@ -114,14 +114,29 @@ opencode/
 
 ## Updating / 更新插件
 
+- **In-Pane One-Click Update / 插件内一键更新**: Open the **OpenCode 控制台** side pane → click **检查 / Check** and **更新 / Update**.
+- **CLI Update / 命令行更新**:
+
 ```bash
 cd ~/.gemini/config/plugins/opencode && git pull
 ```
 
 ---
 
-## Notes & Disclaimer / 说明
+## FAQ / 常见问题
 
+- **How does OpenCode for Antigravity save quota? / 如何帮 Antigravity 省额度？**  
+  Antigravity acts as a slim orchestrator while offloading code editing, refactoring, and heavy file analysis to local `opencode run` (starting with free DeepSeek models before escalating to OpenCode Go).
+- **Does it support Windows? / 支持 Windows 吗？**  
+  Yes — `v1.5.0+` uses Node.js built-in `node:sqlite` for zero-dependency live sync, supports Windows terminal login, and provides `install.ps1`.
+- **Will updating overwrite my toggle or model preferences? / 更新会覆盖本地设置吗？**  
+  No. Local preferences are stored in gitignored `.state.json` and `rules/AGENTS.local.md`.
+
+---
+
+## Links & Disclaimer / 链接与说明
+
+- **Documentation Site / 项目官网**: https://yulenjade.github.io/opencode-for-antigravity/
 - Unofficial community plugin for integrating [OpenCode](https://opencode.ai) with Google Antigravity.
 - The OpenCode icon in `assets/logo.png` belongs to the OpenCode project.
 - `opencode stats --json` reports local token, step, and cost statistics; cloud rolling quota percentages (e.g., OpenCode Go 5-hour / weekly limits) can be viewed via the **Go ↗** button in the top bar.

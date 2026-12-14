@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://yulenjade.github.io/opencode-for-antigravity/sitemap.xml
