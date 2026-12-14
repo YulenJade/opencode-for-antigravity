@@ -883,6 +883,139 @@
     .model-tok { font-size: 11.5px; font-weight: 600; }
     .model-sub { font-size: 10.5px; color: var(--label-2); }
 
+    /* Interactive Model Usage Donut Chart */
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .donut-box {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+    }
+    .donut-svg {
+      width: 112px;
+      height: 112px;
+      transform: rotate(-90deg);
+      overflow: visible;
+    }
+    .donut-seg {
+      fill: none;
+      stroke-width: 14;
+      cursor: pointer;
+      transition: stroke-width 0.2s var(--ease-spring), opacity 0.2s ease;
+    }
+    .donut-seg.dim { opacity: 0.32; }
+    .donut-seg.active { stroke-width: 17; }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      padding: 0 14px;
+    }
+    .donut-center-val {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+    .donut-center-lbl {
+      font-size: 9.5px;
+      color: var(--label-2);
+      margin-top: 2px;
+      max-width: 78px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .donut-legend {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .donut-leg-item {
+      display: grid;
+      grid-template-columns: 8px 1fr auto;
+      align-items: center;
+      gap: 7px;
+      padding: 2.5px 5px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      transition: background 0.15s ease, opacity 0.18s ease;
+    }
+    .donut-leg-item:hover,
+    .donut-leg-item.active {
+      background: var(--bg-subtle);
+    }
+    .donut-leg-item.dim { opacity: 0.45; }
+    .donut-leg-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .donut-leg-name {
+      color: var(--label);
+      font-weight: 500;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .donut-leg-pct {
+      color: var(--label-2);
+      font-weight: 600;
+      font-size: 10.5px;
+    }
+
+    /* Grouped Model Breakdown Sections */
+    .model-group + .model-group {
+      border-top: 0.5px solid var(--separator);
+    }
+    .model-group-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-subtle);
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .model-group-head:hover { background: var(--fill); }
+    .model-group-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--label);
+    }
+    .model-group-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--label-2);
+    }
+    .group-chevron {
+      width: 12px;
+      height: 12px;
+      transition: transform 0.22s var(--ease-spring);
+      color: var(--label-3);
+    }
+    .model-group.collapsed .group-chevron { transform: rotate(-90deg); }
+    .model-group.collapsed .model-group-body { display: none; }
+
     .empty {
       text-align: center;
       padding: 16px 10px;
@@ -1147,6 +1280,17 @@
     </section>
 
     <div class="section-header">
+      <span class="section-title" data-i18n="secModelPie">模型使用占比</span>
+    </div>
+    <section class="card">
+      <div class="cell">
+        <div id="modelPieWrap" class="donut-wrap tabular">
+          <div class="empty" style="width:100%"><span class="skel" style="width:140px;height:14px;"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-header">
       <span class="section-title" data-i18n="secModels">模型明细</span>
     </div>
     <section id="modelList" class="card tabular">
@@ -1223,8 +1367,12 @@
         noUsage: '当前时间范围暂无消耗',
         secActivity: '每日活跃',
         noActivity: '暂无活跃记录',
+        secModelPie: '模型使用占比',
+        pieOther: '其他模型',
+        pieTotal: (n) => `共 ${n} 个模型`,
         secModels: '模型明细',
         noModels: '当前时间范围暂无模型调用',
+        groupModelsCount: (n) => `${n} 个`,
         stepsUnit: '步',
         footer: (t) => `上次更新 ${t} · 数据来自 opencode stats`,
         toastAutoOn: '已开启自动调用 OpenCode',
@@ -1302,8 +1450,12 @@
         noUsage: 'No usage in this range',
         secActivity: 'Daily Activity',
         noActivity: 'No activity yet',
+        secModelPie: 'Model Usage Share',
+        pieOther: 'Other Models',
+        pieTotal: (n) => `${n} models`,
         secModels: 'Models',
         noModels: 'No model calls in this range',
+        groupModelsCount: (n) => `${n}`,
         stepsUnit: 'steps',
         footer: (t) => `Updated ${t} · via opencode stats`,
         toastAutoOn: 'Auto-delegation enabled',
@@ -1336,6 +1488,7 @@
       liveSync: true,
       selectedSessionId: '',
       expandedSteps: new Set(),
+      collapsedGroups: new Set(),
       isBusy: false,
       stalled: false,
       liveTimer: null,
@@ -1857,28 +2010,176 @@
         chart.innerHTML = `<div class="empty" style="width:100%">${esc(dict.noActivity)}</div>`;
       }
 
+      // Model Usage Donut Chart (Top 5 + Other)
+      const pieWrap = $('modelPieWrap');
       const models = data.models || [];
+      const totalModelTok = models.reduce((sum, m) => sum + (m.totalTokens || 0), 0);
+      if (!models.length || totalModelTok <= 0) {
+        pieWrap.innerHTML = `<div class="empty" style="width:100%">${esc(dict.noModels)}</div>`;
+      } else {
+        const PALETTE = ['#007aff', '#30d158', '#ff9f0a', '#5856d6', '#32ade6', '#8e8e93'];
+        const sortedByTok = [...models].sort((a, b) => (b.totalTokens || 0) - (a.totalTokens || 0));
+        const top = sortedByTok.slice(0, 5).map((m, i) => ({
+          id: m.id,
+          key: m.key,
+          tier: m.tier,
+          tokens: m.totalTokens || 0,
+          steps: m.steps || 0,
+          cost: m.cost || 0,
+          color: PALETTE[i],
+        }));
+        const rest = sortedByTok.slice(5);
+        if (rest.length) {
+          top.push({
+            id: dict.pieOther,
+            key: `${dict.pieOther} (${rest.length})`,
+            tier: 'other',
+            tokens: rest.reduce((s, m) => s + (m.totalTokens || 0), 0),
+            steps: rest.reduce((s, m) => s + (m.steps || 0), 0),
+            cost: rest.reduce((s, m) => s + (m.cost || 0), 0),
+            color: PALETTE[5],
+          });
+        }
+
+        const r = 42;
+        const C = 2 * Math.PI * r;
+        let offset = 0;
+        const segments = top
+          .filter((item) => item.tokens > 0)
+          .map((item, idx) => {
+            const frac = item.tokens / totalModelTok;
+            const len = Math.max(2, frac * C);
+            const pct = Math.max(1, Math.round(frac * 100));
+            const dashOffset = -offset;
+            offset += frac * C;
+            const tip = state.lang === 'en'
+              ? `${pct}% of total (${fmtNum(item.tokens)} tok)\n${item.steps} steps · ${fmtCost(item.cost)}`
+              : `占总消耗 ${pct}%（${fmtNum(item.tokens)} tok）\n${item.steps} 步 · ${fmtCost(item.cost)}`;
+            return { ...item, idx, len, dashOffset, pct, tip };
+          });
+
+        const circlesHtml = segments
+          .map(
+            (s) =>
+              `<circle class="donut-seg" data-pie-idx="${s.idx}" data-tip-title="${esc(s.key)}" data-tip-text="${esc(s.tip)}" cx="56" cy="56" r="${r}" stroke="${s.color}" stroke-dasharray="${Math.max(1, s.len - 1.5).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${s.dashOffset.toFixed(2)}" />`
+          )
+          .join('');
+
+        const legendHtml = segments
+          .map(
+            (s) => `
+              <div class="donut-leg-item" data-pie-idx="${s.idx}" data-tip-title="${esc(s.key)}" data-tip-text="${esc(s.tip)}">
+                <span class="donut-leg-dot" style="background:${s.color}"></span>
+                <span class="donut-leg-name">${esc(s.id)}</span>
+                <span class="donut-leg-pct">${s.pct}%</span>
+              </div>
+            `
+          )
+          .join('');
+
+        pieWrap.innerHTML = `
+          <div class="donut-box">
+            <svg class="donut-svg" viewBox="0 0 112 112" aria-label="${esc(dict.secModelPie)}">
+              <circle cx="56" cy="56" r="${r}" fill="none" stroke="var(--bg-subtle)" stroke-width="14" />
+              ${circlesHtml}
+            </svg>
+            <div class="donut-center">
+              <div id="donutCenterVal" class="donut-center-val">${fmtNum(totalModelTok)}</div>
+              <div id="donutCenterLbl" class="donut-center-lbl">${esc(dict.pieTotal(models.length))}</div>
+            </div>
+          </div>
+          <div class="donut-legend">${legendHtml}</div>
+        `;
+
+        const centerVal = $('donutCenterVal');
+        const centerLbl = $('donutCenterLbl');
+        const defaultVal = fmtNum(totalModelTok);
+        const defaultLbl = dict.pieTotal(models.length);
+
+        function setPieFocus(idx) {
+          const allSegs = pieWrap.querySelectorAll('.donut-seg');
+          const allLegs = pieWrap.querySelectorAll('.donut-leg-item');
+          if (idx === null) {
+            allSegs.forEach((el) => el.classList.remove('active', 'dim'));
+            allLegs.forEach((el) => el.classList.remove('active', 'dim'));
+            centerVal.textContent = defaultVal;
+            centerLbl.textContent = defaultLbl;
+            return;
+          }
+          const seg = segments.find((s) => s.idx === idx);
+          if (!seg) return;
+          allSegs.forEach((el) => {
+            const match = Number(el.dataset.pieIdx) === idx;
+            el.classList.toggle('active', match);
+            el.classList.toggle('dim', !match);
+          });
+          allLegs.forEach((el) => {
+            const match = Number(el.dataset.pieIdx) === idx;
+            el.classList.toggle('active', match);
+            el.classList.toggle('dim', !match);
+          });
+          centerVal.textContent = `${seg.pct}%`;
+          centerLbl.textContent = seg.id;
+        }
+
+        pieWrap.querySelectorAll('[data-pie-idx]').forEach((el) => {
+          el.addEventListener('mouseenter', () => setPieFocus(Number(el.dataset.pieIdx)));
+          el.addEventListener('mouseleave', () => setPieFocus(null));
+        });
+      }
+
+      // Grouped Model Breakdown by Tier (Free / Go / API)
       const modelList = $('modelList');
       if (!models.length) {
         modelList.innerHTML = `<div class="empty">${esc(dict.noModels)}</div>`;
       } else {
-        modelList.innerHTML = models
-          .map((m) => {
-            const detailLines = state.lang === 'en'
-              ? `Tier: ${m.tier.toUpperCase()} · ${m.steps} steps\nIn ${fmtNum(m.input)} · Out ${fmtNum(m.output)} · Cache ${fmtNum(m.cacheRead)}\nEst. cost: ${fmtCost(m.cost)}`
-              : `分层：${m.tier.toUpperCase()} · 共 ${m.steps} 步\n输入 ${fmtNum(m.input)} · 输出 ${fmtNum(m.output)} · 缓存读 ${fmtNum(m.cacheRead)}\n估算费用：${fmtCost(m.cost)}`;
+        const tierOrder = ['free', 'go', 'api'];
+        const grouped = { free: [], go: [], api: [] };
+        models.forEach((m) => (grouped[m.tier] || grouped.api).push(m));
+
+        modelList.innerHTML = tierOrder
+          .filter((tier) => grouped[tier].length > 0)
+          .map((tier) => {
+            const items = grouped[tier];
+            const tierTok = items.reduce((s, m) => s + (m.totalTokens || 0), 0);
+            const collapsed = state.collapsedGroups.has(tier);
+            const rowsHtml = items
+              .map((m) => {
+                const detailLines = state.lang === 'en'
+                  ? `Tier: ${m.tier.toUpperCase()} · ${m.steps} steps\nIn ${fmtNum(m.input)} · Out ${fmtNum(m.output)} · Cache ${fmtNum(m.cacheRead)}\nEst. cost: ${fmtCost(m.cost)}`
+                  : `分层：${m.tier.toUpperCase()} · 共 ${m.steps} 步\n输入 ${fmtNum(m.input)} · 输出 ${fmtNum(m.output)} · 缓存读 ${fmtNum(m.cacheRead)}\n估算费用：${fmtCost(m.cost)}`;
+                return `
+                  <div class="model-row" data-tip-title="${esc(m.key)}" data-tip-text="${esc(detailLines)}">
+                    <div class="model-left">
+                      <span class="tier-pill ${m.tier}">${esc(m.tier)}</span>
+                      <span class="model-name">${esc(m.id)}</span>
+                    </div>
+                    <div class="model-right">
+                      <div class="model-tok">${fmtNum(m.totalTokens)}</div>
+                      <div class="model-sub">${m.steps} ${esc(dict.stepsUnit)} · ${fmtCost(m.cost)}</div>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
             return `
-            <div class="model-row" data-tip-title="${esc(m.key)}" data-tip-text="${esc(detailLines)}">
-              <div class="model-left">
-                <span class="tier-pill ${m.tier}">${esc(m.tier)}</span>
-                <span class="model-name">${esc(m.id)}</span>
+              <div class="model-group ${collapsed ? 'collapsed' : ''}" data-group-tier="${tier}">
+                <div class="model-group-head">
+                  <div class="model-group-left">
+                    <span class="tier-pill ${tier}">${esc(tier)}</span>
+                    <span>${esc(dict.tierGroup[tier])}</span>
+                  </div>
+                  <div class="model-group-right">
+                    <span>${esc(dict.groupModelsCount(items.length))} · ${fmtNum(tierTok)}</span>
+                    <svg class="group-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </div>
+                </div>
+                <div class="model-group-body">${rowsHtml}</div>
               </div>
-              <div class="model-right">
-                <div class="model-tok">${fmtNum(m.totalTokens)}</div>
-                <div class="model-sub">${m.steps} ${esc(dict.stepsUnit)} · ${fmtCost(m.cost)}</div>
-              </div>
-            </div>
-          `;
+            `;
           })
           .join('');
       }
@@ -2064,6 +2365,21 @@
       } else {
         state.expandedSteps.add(key);
         item.classList.add('expanded');
+      }
+    });
+
+    $('modelList').addEventListener('click', (e) => {
+      const head = e.target.closest('.model-group-head');
+      if (!head) return;
+      const group = head.closest('.model-group[data-group-tier]');
+      if (!group) return;
+      const tier = group.dataset.groupTier;
+      if (state.collapsedGroups.has(tier)) {
+        state.collapsedGroups.delete(tier);
+        group.classList.remove('collapsed');
+      } else {
+        state.collapsedGroups.add(tier);
+        group.classList.add('collapsed');
       }
     });
 

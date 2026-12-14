@@ -1,7 +1,7 @@
 # OpenCode for Antigravity
 
 [![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/YulenJade/opencode-for-antigravity)
-[![Version](https://img.shields.io/badge/version-v1.3.2-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
+[![Version](https://img.shields.io/badge/version-v1.4.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/LICENSE)
 [![OpenCode CLI](https://img.shields.io/badge/OpenCode-CLI-111827)](https://opencode.ai)
 [![Model](https://img.shields.io/badge/Strategy-DeepSeek--First-10B981)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/skills/opencode-worker/SKILL.md)
