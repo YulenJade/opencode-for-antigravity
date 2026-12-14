@@ -1307,7 +1307,8 @@
         <div id="stallBanner" class="stall-banner">
           <span data-i18n="stallWarn">超过 90 秒无新进展，可能卡住</span>
           <div class="btn-group-inline">
-            <button id="switchGoBtn" class="pill-btn" data-i18n="switchGo">切到 Go</button>
+            <button id="stopStallBtn" class="pill-btn" data-i18n="stopStall">终止</button>
+            <button id="switchGoBtn" class="pill-btn" data-i18n="switchGo">换轻量</button>
             <button id="dismissStallBtn" class="pill-btn" title="忽略本次提示">✕</button>
           </div>
         </div>
@@ -1456,8 +1457,11 @@
         parallelRunning: (n) => `${n} 个并行中`,
         stalled: '可能卡住',
         stallWarn: '超过 90 秒无新进展，可能卡住',
+        stopStall: '终止',
         switchGo: '切到 Go',
-        switchPro: '切到 Pro',
+        switchLight: '换轻量',
+        toastStopped: '已终止卡住的 OpenCode 进程',
+        toastNoHungProc: '未发现仍在运行的卡住进程',
         noDb: '未找到本地 OpenCode 数据库（opencode.db）',
         noSessions: '当前反重力工作区暂无 OpenCode 任务记录',
         noSessionsInWs: (w) => `当前工作区（${w}）暂无 OpenCode 任务记录`,
@@ -1558,8 +1562,11 @@
         parallelRunning: (n) => `${n} Parallel`,
         stalled: 'Stalled',
         stallWarn: 'No progress for 90s+, may be stalled',
+        stopStall: 'Stop',
         switchGo: 'Switch Go',
-        switchPro: 'Switch Pro',
+        switchLight: 'Use Light',
+        toastStopped: 'Stopped hung OpenCode process',
+        toastNoHungProc: 'No active hung process found',
         noDb: 'Local OpenCode database (opencode.db) not found',
         noSessions: 'No OpenCode sessions in this Antigravity workspace yet',
         noSessionsInWs: (w) => `No OpenCode sessions in workspace (${w}) yet`,
@@ -2038,11 +2045,12 @@
       banner.classList.toggle('show', state.stalled);
 
       const switchBtn = $('switchGoBtn');
-      if (state.strategy === 'deepseek-pro') {
-        switchBtn.style.display = 'none';
+      if (state.strategy === 'deepseek-free') {
+        switchBtn.style.display = '';
+        switchBtn.textContent = dict.switchGo;
       } else {
         switchBtn.style.display = '';
-        switchBtn.textContent = state.strategy === 'deepseek-go' ? dict.switchPro : dict.switchGo;
+        switchBtn.textContent = dict.switchLight;
       }
 
       const wsTag = $('liveWorkspaceTag');
@@ -2699,10 +2707,33 @@
       }
     });
 
+    $('stopStallBtn').addEventListener('click', async () => {
+      const activeId = state.selectedSessionId || state.lastLive?.activeSessionId || '';
+      const activeObj = (state.lastLive?.sessions || []).find((s) => s.id === activeId);
+      const title = activeObj?.title || '';
+      try {
+        const res = await apiFetch('/api/live/stop', {
+          method: 'POST',
+          body: JSON.stringify({ title }),
+        });
+        if (res?.ok && res.killed?.length) {
+          state.dismissedStallKey = `${activeId}:${activeObj?.timeUpdated || 0}`;
+          showToast(t().toastStopped);
+          loadLive();
+        } else {
+          showToast(t().toastNoHungProc);
+        }
+      } catch (err) {
+        showToast(t().toastFail(err.message || 'error'));
+      }
+    });
+
     $('switchGoBtn').addEventListener('click', () => {
-      const nextStrat = state.strategy === 'deepseek-go' ? 'deepseek-pro' : 'deepseek-go';
-      const label = nextStrat === 'deepseek-pro' ? t().stratPro : t().stratGo;
-      updateSettings({ strategy: nextStrat, customModel: '' }, t().toastStrat(label));
+      if (state.strategy === 'deepseek-free') {
+        updateSettings({ strategy: 'deepseek-go', customModel: '' }, t().toastStrat(t().stratGo));
+      } else {
+        updateSettings({ customModel: 'opencode-go/glm-5.3-flash' }, t().toastModel('opencode-go/glm-5.3-flash'));
+      }
     });
 
     $('dismissStallBtn').addEventListener('click', () => {

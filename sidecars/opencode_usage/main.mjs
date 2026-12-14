@@ -999,6 +999,45 @@ function performPluginUpdate() {
   }
 }
 
+function stopHungOpenCodeSession(sessionTitle = '') {
+  if (platform() === 'win32') {
+    return { ok: false, error: 'unsupported_on_windows_yet' };
+  }
+  const cleanTitle = String(sessionTitle || '')
+    .replace(/^\[[^\]]+\]\s*/, '')
+    .trim()
+    .slice(0, 60);
+  try {
+    const stdout = execFileSync('ps', ['-eo', 'pid=,args='], {
+      encoding: 'utf-8',
+      timeout: 4_000,
+    });
+    const matchedPids = [];
+    for (const line of stdout.split(/\r?\n/)) {
+      const m = line.trim().match(/^(\d+)\s+(.+)$/);
+      if (!m) continue;
+      const pid = parseInt(m[1], 10);
+      const args = m[2];
+      if (!args.includes('opencode') || !args.includes('run')) continue;
+      if (!cleanTitle || args.includes(cleanTitle)) {
+        matchedPids.push(pid);
+      }
+    }
+    const killed = [];
+    for (const pid of matchedPids) {
+      try {
+        process.kill(pid, 'SIGTERM');
+        killed.push(pid);
+      } catch {
+        // ignore already-exited
+      }
+    }
+    return { ok: true, killed };
+  } catch (err) {
+    return { ok: false, error: err?.message || String(err) };
+  }
+}
+
 const app = new SidecarApp();
 
 app.page('/', () => readFileSync(join(__dirname, 'index.html'), 'utf-8'));
@@ -1070,6 +1109,15 @@ app.api(
     return await fetchLiveActivity(sessionId, workspaces, convTitle);
   },
   'GET'
+);
+
+app.api(
+  '/api/live/stop',
+  (data) => {
+    const title = typeof data?.title === 'string' ? data.title : '';
+    return stopHungOpenCodeSession(title);
+  },
+  'POST'
 );
 
 app.api(
