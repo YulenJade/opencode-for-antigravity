@@ -17,6 +17,17 @@ const STALL_THRESHOLD_MS = 90_000;
 
 const statsCache = new Map();
 let modelsCache = { ts: 0, data: null };
+let nodeSqliteMod = undefined; // lazy-loaded node:sqlite (Node 22.5+)
+
+async function getNodeSqlite() {
+  if (nodeSqliteMod !== undefined) return nodeSqliteMod;
+  try {
+    nodeSqliteMod = await import('node:sqlite');
+  } catch {
+    nodeSqliteMod = null;
+  }
+  return nodeSqliteMod;
+}
 
 const STRATEGIES = {
   'deepseek-free': {
@@ -45,10 +56,13 @@ const STRATEGIES = {
 function findOpenCodeBin() {
   const home = homedir();
   const isWin = platform() === 'win32';
+  const localAppData = process.env.LOCALAPPDATA || join(home, 'AppData', 'Local');
   const candidates = isWin
     ? [
         join(home, '.opencode', 'bin', 'opencode.exe'),
-        join(home, 'AppData', 'Local', 'Programs', 'opencode', 'opencode.exe'),
+        join(localAppData, 'Programs', 'opencode', 'opencode.exe'),
+        join(localAppData, 'opencode', 'opencode.exe'),
+        join(home, 'scoop', 'shims', 'opencode.exe'),
       ]
     : [
         '/opt/homebrew/bin/opencode',
@@ -65,11 +79,14 @@ function findOpenCodeBin() {
 function findOpenCodeDb() {
   const home = homedir();
   const xdg = process.env.XDG_DATA_HOME;
+  const localAppData = process.env.LOCALAPPDATA || join(home, 'AppData', 'Local');
+  const appData = process.env.APPDATA || join(home, 'AppData', 'Roaming');
   const candidates = [
     xdg ? join(xdg, 'opencode', 'opencode.db') : null,
     join(home, '.local', 'share', 'opencode', 'opencode.db'),
     join(home, 'Library', 'Application Support', 'opencode', 'opencode.db'),
-    join(home, 'AppData', 'Local', 'opencode', 'opencode.db'),
+    join(localAppData, 'opencode', 'opencode.db'),
+    join(appData, 'opencode', 'opencode.db'),
   ].filter(Boolean);
   for (const p of candidates) {
     if (existsSync(p)) return p;
@@ -293,6 +310,19 @@ function triggerAuthLogin() {
       return { ok: false, launched: 'manual', command: cmd, error: err?.message || String(err) };
     }
   }
+  if (platform() === 'win32') {
+    try {
+      const quoted = OPENCODE_BIN.includes(' ') ? `"${OPENCODE_BIN}" auth login` : cmd;
+      const child = spawn('cmd.exe', ['/c', 'start', '""', 'cmd.exe', '/k', quoted], {
+        detached: true,
+        stdio: 'ignore',
+      });
+      child.unref();
+      return { ok: true, launched: 'terminal', command: cmd };
+    } catch (err) {
+      return { ok: false, launched: 'manual', command: cmd, error: err?.message || String(err) };
+    }
+  }
   return { ok: true, launched: 'manual', command: cmd };
 }
 
@@ -464,8 +494,28 @@ function fetchStats(range, forceRefresh = false) {
   }
 }
 
-function querySqliteJson(dbPath, sql) {
-  const uri = `file:${dbPath}?mode=ro`;
+async function querySqliteJson(dbPath, sql) {
+  // Prefer Node 22.5+ built-in node:sqlite (zero external dependencies on Windows/macOS/Linux)
+  const sqlite = await getNodeSqlite();
+  if (sqlite?.DatabaseSync) {
+    let db;
+    try {
+      db = new sqlite.DatabaseSync(dbPath, { readOnly: true, timeout: 1500 });
+      return db.prepare(sql).all();
+    } finally {
+      if (db) {
+        try {
+          db.close();
+        } catch {
+          // ignore close error
+        }
+      }
+    }
+  }
+
+  // Fallback to sqlite3 CLI on older Node versions
+  const normalized = dbPath.replace(/\\/g, '/');
+  const uri = `file:${normalized}?mode=ro`;
   const stdout = execFileSync('sqlite3', ['-json', '-cmd', '.timeout 1500', uri, sql], {
     encoding: 'utf-8',
     timeout: 4_000,
@@ -498,10 +548,10 @@ function summarizePart(row) {
 
     if (typeof input.path === 'string') {
       fullDetail = input.path;
-      shortDetail = input.path.split('/').slice(-2).join('/');
+      shortDetail = input.path.split(/[\\/]/).slice(-2).join('/');
     } else if (typeof input.filePath === 'string') {
       fullDetail = input.filePath;
-      shortDetail = input.filePath.split('/').slice(-2).join('/');
+      shortDetail = input.filePath.split(/[\\/]/).slice(-2).join('/');
     } else if (typeof input.command === 'string') {
       fullDetail = input.command.trim();
       shortDetail = fullDetail.replace(/\s+/g, ' ');
@@ -581,7 +631,7 @@ function parseModelLabel(rawModel) {
   return String(rawModel);
 }
 
-function fetchLiveActivity(requestedSessionId = '') {
+async function fetchLiveActivity(requestedSessionId = '') {
   const now = Date.now();
   const dbPath = findOpenCodeDb();
   if (!dbPath) {
@@ -599,7 +649,7 @@ function fetchLiveActivity(requestedSessionId = '') {
   }
 
   try {
-    const rawSessions = querySqliteJson(
+    const rawSessions = await querySqliteJson(
       dbPath,
       `SELECT id, title, directory, model, cost,
               (tokens_input + tokens_output + tokens_reasoning + tokens_cache_read + tokens_cache_write) AS total_tokens,
@@ -621,7 +671,7 @@ function fetchLiveActivity(requestedSessionId = '') {
       return {
         id: String(s.id),
         title: String(s.title || '').trim(),
-        project: dir ? basename(dir) : '',
+        project: dir ? basename(dir.replace(/\\/g, '/')) : '',
         directory: dir,
         model: parseModelLabel(s.model),
         totalTokens: num(s.total_tokens),
@@ -642,7 +692,7 @@ function fetchLiveActivity(requestedSessionId = '') {
     let steps = [];
     let hasRunningPart = false;
     if (activeSession && /^[a-zA-Z0-9_-]+$/.test(activeSession.id)) {
-      const rawParts = querySqliteJson(
+      const rawParts = await querySqliteJson(
         dbPath,
         `SELECT type, data, time_updated
          FROM session_part
@@ -756,9 +806,9 @@ app.api(
 
 app.api(
   '/api/live',
-  (data) => {
+  async (data) => {
     const sessionId = typeof data?.sessionId === 'string' ? data.sessionId : '';
-    return fetchLiveActivity(sessionId);
+    return await fetchLiveActivity(sessionId);
   },
   'GET'
 );

@@ -1,7 +1,8 @@
 # OpenCode for Antigravity
 
 [![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/YulenJade/opencode-for-antigravity)
-[![Version](https://img.shields.io/badge/version-v1.4.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
+[![Version](https://img.shields.io/badge/version-v1.5.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
+[![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](https://github.com/YulenJade/opencode-for-antigravity)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/LICENSE)
 [![OpenCode CLI](https://img.shields.io/badge/OpenCode-CLI-111827)](https://opencode.ai)
 [![Model](https://img.shields.io/badge/Strategy-DeepSeek--First-10B981)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/skills/opencode-worker/SKILL.md)
@@ -59,10 +60,16 @@ flowchart LR
 
 ## Installation / 安装方法
 
-### One-Line Install / 一键安装（macOS / Linux）
+### One-Line Install / 一键安装
 
+**macOS / Linux:**
 ```bash
 curl -fsSL https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.sh | bash
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.ps1 | iex
 ```
 
 ### Manual Clone / 手动克隆
@@ -84,7 +91,8 @@ Restart Antigravity Desktop if the **OpenCode 控制台** side pane does not app
 ```text
 opencode/
 ├── plugin.json                        # Plugin manifest & suggested prompts
-├── install.sh                         # One-line installer & updater
+├── install.sh                         # One-line installer & updater (macOS / Linux)
+├── install.ps1                        # One-line installer & updater (Windows PowerShell)
 ├── LICENSE                            # MIT License
 ├── assets/
 │   └── logo.png                       # Plugin & side-pane header icon
