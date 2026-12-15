@@ -13,6 +13,7 @@
       'nav.architecture': '架构',
       'nav.install': '安装',
       'nav.features': '功能',
+      'nav.feedback': '反馈',
       'hero.title': '让 Antigravity 负责规划，重活交给 OpenCode。',
       'hero.subtitle': '一个开源的 Google Antigravity 插件，自动把编码、重构和深度分析委派给你本地的 OpenCode CLI —— DeepSeek 优先、按额度智能路由，并配有实时黑板控制台。',
       'cta.install': '一行命令安装',
@@ -65,6 +66,19 @@
       'a3': '看门狗监控 stdout 与 SQLite WAL；静默 150 秒后终止运行、重新路由并自动重试。',
       'q4': '如何更新？',
       'a4': '打开侧边栏控制台点击更新 —— 或者直接重跑一行安装命令。',
+      'fb.title': '反馈与问题',
+      'fb.subtitle': '填写信息，一键打开预填好的 GitHub Issue。',
+      'fb.type': '类型',
+      'fb.type.bug': '问题反馈',
+      'fb.type.feature': '功能建议',
+      'fb.os': '操作系统',
+      'fb.issueTitle': '标题',
+      'fb.titlePlaceholder': '简要概括问题',
+      'fb.details': '详细描述',
+      'fb.detailsPlaceholder': '复现步骤、日志、使用场景或建议方案……',
+      'fb.submit': '打开预填 GitHub Issue',
+      'fb.choose': '浏览所有模板',
+      'footer.feedback': '反馈 / Issues',
       'footer.repo': '仓库',
       'footer.releases': '版本发布'
     },
@@ -73,6 +87,7 @@
       'nav.architecture': 'Architecture',
       'nav.install': 'Install',
       'nav.features': 'Features',
+      'nav.feedback': 'Feedback',
       'hero.title': 'Let Antigravity plan. OpenCode does the heavy lifting.',
       'hero.subtitle': 'An open-source Google Antigravity plugin that auto-delegates coding, refactoring and deep analysis to your local OpenCode CLI — DeepSeek-first, quota-aware, with a live blackboard console.',
       'cta.install': 'Install in one line',
@@ -125,6 +140,19 @@
       'a3': 'The Watchdog monitors stdout and the SQLite WAL; after 150s of silence it kills the run, reroutes, and retries automatically.',
       'q4': 'How do I update?',
       'a4': 'Open the side-pane console and click Update — or simply re-run the one-line installer.',
+      'fb.title': 'Feedback & Issues',
+      'fb.subtitle': 'Fill in the details and open a pre-filled GitHub issue in one click.',
+      'fb.type': 'Type',
+      'fb.type.bug': 'Bug Report',
+      'fb.type.feature': 'Feature Request',
+      'fb.os': 'OS',
+      'fb.issueTitle': 'Title',
+      'fb.titlePlaceholder': 'Short summary of the issue',
+      'fb.details': 'Details',
+      'fb.detailsPlaceholder': 'Steps to reproduce, logs, use case or proposed solution…',
+      'fb.submit': 'Open Pre-filled GitHub Issue',
+      'fb.choose': 'Browse all templates',
+      'footer.feedback': 'Feedback / Issues',
       'footer.repo': 'Repository',
       'footer.releases': 'Releases'
     }
@@ -146,6 +174,13 @@
       var key = nodes[i].getAttribute('data-i18n');
       if (Object.prototype.hasOwnProperty.call(dict, key)) {
         nodes[i].textContent = dict[key];
+      }
+    }
+    var phNodes = document.querySelectorAll('[data-i18n-placeholder]');
+    for (var p = 0; p < phNodes.length; p++) {
+      var pKey = phNodes[p].getAttribute('data-i18n-placeholder');
+      if (Object.prototype.hasOwnProperty.call(dict, pKey)) {
+        phNodes[p].setAttribute('placeholder', dict[pKey]);
       }
     }
     document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
@@ -230,6 +265,48 @@
         setRoute(tab.getAttribute('data-route'));
       });
     })(routeTabs[t]);
+  }
+
+  /* ------------------------------------------------------------------ *
+   * 3b) Feedback generator — pre-filled GitHub issue URL
+   * ------------------------------------------------------------------ */
+  var fbType = 'bug';
+  var fbPills = document.querySelectorAll('.fb-pill[data-fb-type]');
+  var fbSubmit = document.getElementById('fbSubmit');
+  var fbTitle = document.getElementById('fbTitle');
+  var fbOs = document.getElementById('fbOs');
+  var fbDetails = document.getElementById('fbDetails');
+
+  for (var f = 0; f < fbPills.length; f++) {
+    (function (pill) {
+      pill.addEventListener('click', function () {
+        fbType = pill.getAttribute('data-fb-type');
+        for (var i = 0; i < fbPills.length; i++) {
+          var active = fbPills[i] === pill;
+          fbPills[i].classList.toggle('active', active);
+          fbPills[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+        }
+      });
+    })(fbPills[f]);
+  }
+
+  if (fbSubmit) {
+    fbSubmit.addEventListener('click', function () {
+      var isBug = fbType === 'bug';
+      var os = fbOs ? fbOs.value : 'macOS';
+      var title = (fbTitle ? fbTitle.value.trim() : '') || (isBug ? '[Bug] ' : '[Feature] ');
+      var details = fbDetails ? fbDetails.value.trim() : '';
+      var bodyLines = isBug
+        ? ['### Environment', '- OS: ' + os, '- Plugin Version: _fill in_', '- Model / Strategy: _fill in_', '', '### Steps to Reproduce / Logs', details || '_No details provided._']
+        : ['### Summary', details || '_No details provided._', '', '### Use Case', '_Not provided_', '', '### Proposed Solution', '_Not provided_'];
+      var params = [
+        'labels=' + encodeURIComponent(isBug ? 'bug' : 'enhancement'),
+        'title=' + encodeURIComponent(title),
+        'body=' + encodeURIComponent(bodyLines.join('\n'))
+      ].join('&');
+      var url = 'https://github.com/YulenJade/opencode-for-antigravity/issues/new?' + params;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    });
   }
 
   /* ------------------------------------------------------------------ *

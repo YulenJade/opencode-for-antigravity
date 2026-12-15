@@ -1,0 +1,42 @@
+name: "Bug Report / 问题反馈"
+description: "Report a bug or unexpected behavior / 反馈一个问题或异常行为"
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please fill in as much detail as possible.
+        感谢反馈！请尽量填写完整信息。
+  - type: dropdown
+    id: os
+    attributes:
+      label: "Operating System / 操作系统"
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Plugin Version / 插件版本"
+      placeholder: "e.g. 1.7.3"
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: "Model / Strategy / 模型与路由策略"
+      placeholder: "e.g. DeepSeek Free / OpenCode Go / Pro tier"
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to Reproduce / Logs / 复现步骤与日志"
+      description: "What did you do, what happened, and any relevant logs or screenshots (drag & drop images here). / 描述你的操作、实际结果，以及相关日志或截图。"
+      render: markdown
+    validations:
+      required: true
