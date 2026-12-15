@@ -1463,8 +1463,8 @@
         toastStopped: '已终止卡住的 OpenCode 进程',
         toastNoHungProc: '未发现仍在运行的卡住进程',
         noDb: '未找到本地 OpenCode 数据库（opencode.db）',
-        noSessions: '当前反重力工作区暂无 OpenCode 任务记录',
-        noSessionsInWs: (w) => `当前工作区（${w}）暂无 OpenCode 任务记录`,
+        noSessions: '当前空闲 · 暂无运行中的 OpenCode 任务',
+        noSessionsInWs: (w) => `当前空闲（${w}）· 暂无运行中的 OpenCode 任务`,
         noSteps: '该会话暂无工具步骤记录',
         untitled: '未命名会话',
         filesUnit: '文件',
@@ -1568,8 +1568,8 @@
         toastStopped: 'Stopped hung OpenCode process',
         toastNoHungProc: 'No active hung process found',
         noDb: 'Local OpenCode database (opencode.db) not found',
-        noSessions: 'No OpenCode sessions in this Antigravity workspace yet',
-        noSessionsInWs: (w) => `No OpenCode sessions in workspace (${w}) yet`,
+        noSessions: 'Idle · No OpenCode tasks running',
+        noSessionsInWs: (w) => `Idle (${w}) · No OpenCode tasks running`,
         noSteps: 'No tool steps recorded in this session',
         untitled: 'Untitled Session',
         filesUnit: 'files',
@@ -2060,6 +2060,11 @@
       if (wsTag.textContent !== wsText) wsTag.textContent = wsText;
 
       if (!data?.available) {
+        select.style.display = 'none';
+        $('parallelTabs').classList.remove('show');
+        $('parallelTabs').innerHTML = '';
+        state.lastParallelSig = '';
+        banner.classList.remove('show');
         if (!state.selectingSession && state.lastSessionsSig !== '__nodb__') {
           state.lastSessionsSig = '__nodb__';
           select.innerHTML = `<option value="">${esc(dict.noDb)}</option>`;
@@ -2073,6 +2078,11 @@
       }
 
       if (!sessions.length) {
+        select.style.display = 'none';
+        $('parallelTabs').classList.remove('show');
+        $('parallelTabs').innerHTML = '';
+        state.lastParallelSig = '';
+        banner.classList.remove('show');
         const emptyMsg = wsNames.length ? dict.noSessionsInWs(wsNames.join(', ')) : dict.noSessions;
         const emptySig = `__empty__:${state.lang}:${emptyMsg}`;
         if (!state.selectingSession && state.lastSessionsSig !== emptySig) {
@@ -2087,6 +2097,8 @@
         }
         return;
       }
+
+      select.style.display = '';
 
       state.selectedSessionId = activeId;
 

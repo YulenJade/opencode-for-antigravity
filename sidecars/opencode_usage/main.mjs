@@ -748,15 +748,9 @@ async function fetchLiveActivity(requestedSessionId = '', workspaceUris = [], co
       };
     });
 
-    // Keep list compact: all currently running + up to 3 most recent (preferring current conversation title)
+    // Live Blackboard mode: show ONLY currently running sessions (empty when idle, auto-clears on finish)
     const runningList = allMapped.filter((s) => s.isRunning);
-    const idleMatched = allMapped.filter((s) => !s.isRunning && s.matchesConv);
-    const idleOther = allMapped.filter((s) => !s.isRunning && !s.matchesConv);
-    const sessions = [
-      ...runningList,
-      ...idleMatched.slice(0, 3),
-      ...idleOther.slice(0, Math.max(0, 3 - idleMatched.length)),
-    ].slice(0, 8);
+    const sessions = runningList.slice(0, 8);
 
     const activeSession =
       sessions.find((s) => s.id === requestedSessionId) || sessions[0] || null;

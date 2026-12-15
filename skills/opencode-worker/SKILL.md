@@ -12,7 +12,8 @@ Use this skill when acting as the coordinator/reviewer while delegating concrete
 
 ## 1. Environment & Execution Rules
 
-- Always run `opencode` inside the **active Antigravity workspace directory** (the same folder shown in Antigravity's left sidebar) unless the user explicitly targets another path.
+- Always run `opencode` / `run-opencode.mjs` directly inside the **active Antigravity workspace directory** (NEVER `cd` into another repository first—pass absolute target file paths if editing outside the workspace) so sessions always sync to the active Live Blackboard.
+- For large files (>400–500 lines), NEVER ask OpenCode to rewrite the entire file from scratch in one shot; instruct it to make targeted surgical edits or split the work into small steps so Flash models never stall on giant output generation.
 - Keep commands simple and directly prefixed with `opencode` (avoid shell wrappers or `&&` chains) so user command approvals remain prefix-matchable.
 - Always pass `--auto` on non-interactive `opencode run` calls so OpenCode does not hang waiting for interactive permission prompts.
 - Pass `--title "<concise task or Antigravity conversation title>"` on `opencode run` calls so sessions appear cleanly named in the side-pane Live Sync instead of random snippets.
