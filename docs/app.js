@@ -11,6 +11,7 @@
     zh: {
       'lang.toggle': 'English',
       'nav.architecture': '架构',
+      'nav.savings': '节省',
       'nav.install': '安装',
       'nav.features': '功能',
       'nav.feedback': '反馈',
@@ -38,6 +39,27 @@
       'arch.capFree': 'Free 层：Antigravity 规划 → 看门狗守护 150 秒窗口 → OpenCode Free（DeepSeek）执行；遇到 429 或卡死会沿梯子降级重试，绝不自动升档。',
       'arch.capGo': 'Go 层：默认走 OpenCode Go 模型梯，遇到限流或卡死自动回退到 Free 模型。',
       'arch.capPro': 'Pro 层：只留给真正需要的任务 —— 大型重构与长上下文分析，且永远由用户显式选择。',
+      'savings.title': '预计节省的 Antigravity 额度与原因',
+      'savings.subtitle': '针对典型多步骤编码 / 调试任务的估算对比。以下为预估值，并非基准测试保证。',
+      'savings.estimated': '预估 / 推算',
+      'savings.without.title': '未装插件（直接使用 Antigravity）',
+      'savings.without.tag': '基准 · 每轮重计全部历史',
+      'savings.with.title': '已装插件（Antigravity + OpenCode）',
+      'savings.with.tag': '瘦身总控 · 执行全部外包',
+      'savings.quotaLabel': 'Antigravity 额度消耗',
+      'savings.bloatLabel': '上下文膨胀',
+      'savings.without.quotaNote': '5–20 轮工具循环；每轮都重新计费完整历史',
+      'savings.without.bloat': '快速膨胀至 180K–200K 触发压缩',
+      'savings.with.quotaNote': '1–2 轮总控交互；节省约 70%–90%',
+      'savings.with.bloatShort': '精简线程',
+      'savings.with.bloat': '读文件、测试重试与 DCP 压缩都留在 OpenCode 内',
+      'savings.why.title': '为什么能省这么多',
+      'savings.why1.title': '工具循环外包',
+      'savings.why1.desc': '读 / 改 / 测循环在本地 OpenCode 执行，不再每轮向 Antigravity 重计完整历史。',
+      'savings.why2.title': '无头 agy-worker 隔离',
+      'savings.why2.desc': '干净的子会话轻量起步 —— 起始 token 从 19.7K 降至 10.8K（-45%），不拖累主线程。',
+      'savings.why3.title': '零开销的简单问答',
+      'savings.why3.desc': '简单提问和小改动留在 Antigravity 内 —— 不委派，也不增加额外握手。',
       'install.title': '一行命令安装',
       'install.subtitle': '支持 macOS、Windows 和 Linux。纯本地运行，中间没有任何中转。',
       'install.unix': 'macOS / Linux',
@@ -85,6 +107,7 @@
     en: {
       'lang.toggle': '中文',
       'nav.architecture': 'Architecture',
+      'nav.savings': 'Savings',
       'nav.install': 'Install',
       'nav.features': 'Features',
       'nav.feedback': 'Feedback',
@@ -112,6 +135,27 @@
       'arch.capFree': 'Free tier: Antigravity plans → Watchdog guards the 150s window → OpenCode Free (DeepSeek) executes; on 429 or stall it retries down the ladder and never auto-upgrades.',
       'arch.capGo': 'Go tier: default routing to the OpenCode Go ladder, with automatic fallback to Free models on rate limits or stalls.',
       'arch.capPro': 'Pro tier: reserved for tasks that truly need it — heavy refactors and long-context analysis, always behind an explicit user choice.',
+      'savings.title': 'Projected Antigravity Quota Savings & Why',
+      'savings.subtitle': 'Estimated comparison for a typical multi-step coding or debugging task. Projected figures, not a benchmark guarantee.',
+      'savings.estimated': 'Estimated / projected',
+      'savings.without.title': 'Without Plugin (Direct Antigravity)',
+      'savings.without.tag': 'Baseline · full history every round',
+      'savings.with.title': 'With Plugin (Antigravity + OpenCode)',
+      'savings.with.tag': 'Slim orchestrator · execution offloaded',
+      'savings.quotaLabel': 'Antigravity Quota Used',
+      'savings.bloatLabel': 'Context Bloat',
+      'savings.without.quotaNote': '5–20 tool-loop turns; full history re-billed every round',
+      'savings.without.bloat': 'Fast growth toward 180K–200K compaction',
+      'savings.with.quotaNote': '1–2 orchestrator turns; ~70%–90% saved',
+      'savings.with.bloatShort': 'Slim thread',
+      'savings.with.bloat': 'File reads, test retries and DCP compression stay in OpenCode',
+      'savings.why.title': 'Why It Saves So Much',
+      'savings.why1.title': 'Tool-Loop Offloading',
+      'savings.why1.desc': 'Read/edit/test loops run in local OpenCode instead of re-billing Antigravity\'s full history every turn.',
+      'savings.why2.title': 'Headless agy-worker Isolation',
+      'savings.why2.desc': 'Clean child sessions start lean — 19.7K → 10.8K start tokens (-45%) — without dragging the main thread along.',
+      'savings.why3.title': 'Zero-Overhead Simple Q&A',
+      'savings.why3.desc': 'Quick questions and small edits stay in Antigravity — no delegation, no extra handshake.',
       'install.title': 'One-line install',
       'install.subtitle': 'Runs on macOS, Windows and Linux. Local-only, no relay in the middle.',
       'install.unix': 'macOS / Linux',
@@ -375,6 +419,22 @@
         scrollTrigger: {
           trigger: bentos[b],
           start: 'top 88%',
+          once: true
+        }
+      });
+    }
+
+    // Savings section reveals (once: true)
+    var savingsCards = document.querySelectorAll('.savings-col, .why-card');
+    for (var k = 0; k < savingsCards.length; k++) {
+      gsap.from(savingsCards[k], {
+        y: 32,
+        opacity: 0,
+        duration: 0.6,
+        ease: 'power2.out',
+        scrollTrigger: {
+          trigger: savingsCards[k],
+          start: 'top 90%',
           once: true
         }
       });

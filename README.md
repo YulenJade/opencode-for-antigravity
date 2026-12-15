@@ -55,6 +55,23 @@ flowchart LR
 
 ---
 
+## Projected Antigravity Quota Savings / 预计节省的 Antigravity 额度
+
+> Estimated / projected for a typical multi-step coding or debugging task — not a benchmark guarantee.
+
+| Metric | Without Plugin (Direct Antigravity) | With Plugin (Antigravity + OpenCode) |
+| --- | --- | --- |
+| Antigravity Quota Used | 100% baseline (5–20 tool-loop turns, full history re-billed every round) | **~10%–30%** (1–2 orchestrator turns → **~70%–90% saved**) |
+| Context Bloat | Fast growth toward 180K–200K compaction | Slim thread (file reads, test retries, and DCP compression stay in OpenCode) |
+
+**Why It Works:**
+
+- **Tool-Loop Offloading** — Read/edit/test loops run in local OpenCode instead of re-billing Antigravity's full history every turn.
+- **Headless agy-worker Isolation** — Clean child sessions start lean (19.7K → 10.8K start tokens, -45%) without dragging the main thread along.
+- **Zero-Overhead Simple Q&A** — Quick questions and small edits stay in Antigravity — no delegation, no extra handshake.
+
+---
+
 ## Prerequisites / 前置要求
 
 1. **Google Antigravity** (Desktop 2.0 / CLI with plugin support)
