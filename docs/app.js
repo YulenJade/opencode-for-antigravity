@@ -11,7 +11,7 @@
     zh: {
       'lang.toggle': 'English',
       'nav.architecture': '架构',
-      'nav.savings': '节省',
+      'nav.savings': '省流对比',
       'nav.install': '安装',
       'nav.features': '功能',
       'nav.feedback': '反馈',
@@ -208,7 +208,13 @@
   function getLang() {
     var saved = null;
     try { saved = localStorage.getItem(LANG_KEY); } catch (e) { /* storage unavailable */ }
-    return saved === 'en' || saved === 'zh' ? saved : 'zh';
+    if (saved === 'en' || saved === 'zh') return saved;
+    var navLang = String(
+      navigator.language ||
+      (navigator.languages && navigator.languages[0]) ||
+      ''
+    ).toLowerCase();
+    return navLang.indexOf('zh') === 0 ? 'zh' : 'en';
   }
 
   function applyLang(lang) {
