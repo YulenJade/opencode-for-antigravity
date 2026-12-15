@@ -1,28 +1,25 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-type="software">
+<html lang="en" data-type="software">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="page-type" content="software" />
-  <meta name="site-kind" content="software" />
   <title>OpenCode for Antigravity — Quota-Saving Orchestrator &amp; Live Console Plugin</title>
-  <meta name="description" content="Open-source Google Antigravity plugin that delegates coding, refactoring, and heavy analysis to local OpenCode CLI (DeepSeek-first) with an Apple-inspired live side-pane console, model usage donut chart, and one-click updates for macOS, Windows, and Linux." />
-  <meta name="keywords" content="Google Antigravity, OpenCode, Antigravity plugin, DeepSeek, AI coding agent, quota saving, OpenCode Go, sidecar dashboard, macOS, Windows" />
+  <meta name="description" content="Open-source Google Antigravity plugin that delegates coding, refactoring, and heavy analysis to the local OpenCode CLI (DeepSeek-first) with a live blackboard console, 150s watchdog guardrails, and one-click updates for macOS, Windows, and Linux." />
   <meta name="author" content="YulenJade" />
   <meta name="google-site-verification" content="RWh88jcNUAl4Amz4_INeHvVLKzFixwWXFSrlaw9X2rk" />
   <link rel="canonical" href="https://yulenjade.github.io/opencode-for-antigravity/" />
-  <link rel="stylesheet" href="./motion.css" />
+  <link rel="stylesheet" href="./styles.css" />
 
   <!-- Open Graph / Social -->
   <meta property="og:type" content="website" />
   <meta property="og:title" content="OpenCode for Antigravity — Quota-Saving Plugin &amp; Live Console" />
-  <meta property="og:description" content="Turn Google Antigravity into a lightweight orchestrator delegating coding &amp; heavy analysis to local OpenCode CLI with live session sync, 3-level delegation scope, and usage analytics." />
+  <meta property="og:description" content="Turn Google Antigravity into a lightweight orchestrator delegating coding &amp; heavy analysis to local OpenCode CLI with live session sync, model-tier routing, and usage analytics." />
   <meta property="og:url" content="https://yulenjade.github.io/opencode-for-antigravity/" />
   <meta property="og:image" content="https://yulenjade.github.io/opencode-for-antigravity/demo.gif" />
   <meta property="og:site_name" content="OpenCode for Antigravity" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="OpenCode for Antigravity" />
-  <meta name="twitter:description" content="Save Antigravity quota by auto-delegating coding &amp; heavy analysis to local OpenCode CLI with a live side-pane console." />
+  <meta name="twitter:description" content="Save Antigravity quota by auto-delegating coding &amp; heavy analysis to local OpenCode CLI with a live blackboard console." />
   <meta name="twitter:image" content="https://yulenjade.github.io/opencode-for-antigravity/demo.gif" />
 
   <!-- Structured Data for Google & AI Search -->
@@ -39,1651 +36,200 @@
     "codeRepository": "https://github.com/YulenJade/opencode-for-antigravity",
     "downloadUrl": "https://github.com/YulenJade/opencode-for-antigravity/releases",
     "image": "https://yulenjade.github.io/opencode-for-antigravity/demo.gif",
-    "author": {
-      "@type": "Person",
-      "name": "YulenJade",
-      "url": "https://github.com/YulenJade"
-    },
-    "description": "An open-source Google Antigravity plugin that orchestrates local OpenCode CLI models with DeepSeek-first quota saving, 3-level delegation scope, live SQLite session sync, and a bilingual optical-glass side-pane console."
+    "author": { "@type": "Person", "name": "YulenJade", "url": "https://github.com/YulenJade" },
+    "description": "An open-source Google Antigravity plugin that orchestrates local OpenCode CLI models with DeepSeek-first quota saving, a 150s watchdog with anti-stall guardrails, live node:sqlite session sync, and a frosted-glass blackboard console."
   }
   </script>
 
-  <!-- GSAP 3.13 (jsDelivr) with unpkg fallback; site degrades gracefully to CSS/IO animations if both CDNs fail -->
+  <!-- GSAP 3.13 (jsDelivr) with unpkg fallback; the page degrades gracefully to CSS-only motion -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script>window.gsap || document.write('<script src="https://unpkg.com/gsap@3.13.0/dist/gsap.min.js"><\/script>');</script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
   <script>window.ScrollTrigger || document.write('<script src="https://unpkg.com/gsap@3.13.0/dist/ScrollTrigger.min.js"><\/script>');</script>
-
-  <style>
-    :root {
-      color-scheme: light dark;
-      --bg: #f7f7f8;
-      --surface: #ffffff;
-      --surface-2: #f1f2f4;
-      --ink: #0b0c0e;
-      --ink-2: #4d525b;
-      --ink-3: #8a8f98;
-      --line: rgba(11, 12, 14, 0.10);
-      --line-strong: rgba(11, 12, 14, 0.24);
-      --nav-bg: rgba(250, 250, 251, 0.84);
-      --nav-line: rgba(11, 12, 14, 0.10);
-      --hero-bg: #08090b;
-      --hero-ink: #f6f7f9;
-      --hero-ink-2: rgba(246, 247, 249, 0.66);
-      --hero-ink-3: rgba(246, 247, 249, 0.40);
-      --hero-line: rgba(255, 255, 255, 0.13);
-      --btn-bg: #0b0c0e;
-      --btn-fg: #ffffff;
-      --max-w: 1200px;
-      --pad-x: clamp(20px, 4.2vw, 52px);
-      --radius: 16px;
-      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      --font-mono: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas, monospace;
-      --ease: cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #08090b;
-        --surface: #0e1013;
-        --surface-2: #14171b;
-        --ink: #f4f5f7;
-        --ink-2: #a2a8b2;
-        --ink-3: #6f757d;
-        --line: rgba(255, 255, 255, 0.10);
-        --line-strong: rgba(255, 255, 255, 0.26);
-        --nav-bg: rgba(9, 10, 12, 0.78);
-        --nav-line: rgba(255, 255, 255, 0.09);
-        --hero-bg: #0a0c0f;
-        --btn-bg: #f4f5f7;
-        --btn-fg: #08090b;
-      }
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-    body {
-      font-family: var(--font-sans);
-      background: var(--bg);
-      color: var(--ink);
-      font-size: 16px;
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-      text-rendering: optimizeLegibility;
-      overflow-x: hidden;
-    }
-    img, svg { display: block; max-width: 100%; }
-    ::selection { background: var(--ink); color: var(--bg); }
-    .tabular { font-variant-numeric: tabular-nums; }
-
-    .container {
-      width: 100%;
-      max-width: var(--max-w);
-      margin: 0 auto;
-      padding-left: var(--pad-x);
-      padding-right: var(--pad-x);
-    }
-
-    /* ── Sticky hairline navigation ─────────────────────────────── */
-    .site-nav {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: var(--nav-bg);
-      -webkit-backdrop-filter: saturate(180%) blur(16px);
-      backdrop-filter: saturate(180%) blur(16px);
-      border-bottom: 1px solid var(--nav-line);
-      color: var(--ink);
-    }
-    .nav-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 62px;
-      gap: 14px;
-    }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      text-decoration: none;
-      color: var(--ink);
-      font-weight: 620;
-      font-size: 14.5px;
-      letter-spacing: -0.02em;
-      white-space: nowrap;
-    }
-    .brand-mark {
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 22px;
-      min-width: 0;
-    }
-    .nav-link {
-      position: relative;
-      color: var(--ink-2);
-      text-decoration: none;
-      font-size: 13.5px;
-      font-weight: 500;
-      transition: color 0.16s ease;
-      white-space: nowrap;
-    }
-    .nav-link::after {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: -4px;
-      height: 1px;
-      background: currentColor;
-      transform: scaleX(0);
-      transform-origin: left;
-      transition: transform 0.26s var(--ease);
-    }
-    .nav-link:hover { color: var(--ink); }
-    .nav-link:hover::after { transform: scaleX(1); }
-
-    .lang-btn {
-      border: 1px solid var(--line-strong);
-      background: transparent;
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      padding: 6px 13px;
-      border-radius: 999px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform 0.15s var(--ease), background 0.15s ease;
-    }
-    .lang-btn:hover { background: var(--surface-2); }
-    .lang-btn:active { transform: scale(0.96); }
-
-    @media (max-width: 720px) {
-      .nav-link.hide-sm { display: none; }
-      .nav-links { gap: 14px; }
-      .brand span { font-size: 13.5px; }
-    }
-    @media (max-width: 420px) {
-      .brand span { display: none; }
-    }
-
-    /* ── Hero: dark architectural plate, monochrome ─────────────── */
-    .hero {
-      position: relative;
-      background: var(--hero-bg);
-      color: var(--hero-ink);
-      padding: clamp(48px, 6vw, 84px) 0 clamp(56px, 7vw, 96px);
-      border-bottom: 1px solid var(--line);
-      overflow: hidden;
-      isolation: isolate;
-    }
-    .hero-bg {
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      pointer-events: none;
-      background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-      background-size: 72px 72px;
-      -webkit-mask-image: radial-gradient(115% 85% at 26% 24%, #000 0%, rgba(0, 0, 0, 0.55) 52%, transparent 82%);
-      mask-image: radial-gradient(115% 85% at 26% 24%, #000 0%, rgba(0, 0, 0, 0.55) 52%, transparent 82%);
-    }
-    .hero-bg::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(90% 60% at 78% 8%, rgba(255, 255, 255, 0.07) 0%, transparent 62%);
-    }
-    .hero-grid {
-      position: relative;
-      display: grid;
-      grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
-      gap: clamp(32px, 4.5vw, 64px);
-      align-items: center;
-    }
-    .hero-lead { min-width: 0; }
-    .eyebrow {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      font-weight: 500;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--hero-ink-3);
-      margin-bottom: 18px;
-    }
-    .hero h1 {
-      font-size: clamp(35px, 4.9vw, 60px);
-      font-weight: 640;
-      line-height: 1.04;
-      letter-spacing: -0.042em;
-      text-wrap: balance;
-      color: #ffffff;
-      max-width: 15ch;
-    }
-    .hero-copy {
-      margin-top: 20px;
-      max-width: 46ch;
-      font-size: 16px;
-      line-height: 1.62;
-      color: var(--hero-ink-2);
-    }
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 30px;
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 12px 22px;
-      border-radius: 999px;
-      font-size: 13.5px;
-      font-weight: 600;
-      letter-spacing: -0.005em;
-      text-decoration: none;
-      cursor: pointer;
-      border: 1px solid transparent;
-      transition: transform 0.2s var(--ease), background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-    }
-    .btn:hover { transform: translateY(-2px); }
-    .btn:active { transform: translateY(0) scale(0.985); }
-    .hero .btn.primary { background: #ffffff; color: #08090b; }
-    .hero .btn.ghost {
-      background: rgba(255, 255, 255, 0.04);
-      color: #ffffff;
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-    .hero .btn.ghost:hover { background: rgba(255, 255, 255, 0.09); }
-
-    .hero-meta {
-      margin-top: 26px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 14px;
-      font-size: 12.5px;
-      color: var(--hero-ink-3);
-    }
-    .hero-meta .sep {
-      width: 3px;
-      height: 3px;
-      border-radius: 50%;
-      background: currentColor;
-      opacity: 0.6;
-      flex-shrink: 0;
-    }
-
-    @media (max-width: 940px) {
-      .hero-grid { grid-template-columns: 1fr; }
-      .hero h1 { max-width: 20ch; }
-      .hero-copy { max-width: 56ch; }
-    }
-    @media (max-width: 460px) {
-      .hero-actions .btn { flex: 1 1 auto; }
-    }
-
-    /* ── Hero prism: interactive dispatch diagram ───────────────── */
-    .prism {
-      position: relative;
-      min-width: 0;
-      padding: 18px;
-      border-radius: 20px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.015) 100%);
-      box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.10);
-      -webkit-backdrop-filter: blur(10px);
-      backdrop-filter: blur(10px);
-    }
-    .prism-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 0 4px 14px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .mono-label {
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      font-weight: 500;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.40);
-      white-space: nowrap;
-    }
-    .prism-svg { padding: 6px 0 2px; }
-    .prism-svg svg { width: 100%; height: auto; max-width: 520px; margin: 0 auto; overflow: visible; }
-
-    .prism svg text { font-family: var(--font-sans); }
-    .pnode-title { font-size: 15px; font-weight: 600; fill: rgba(255, 255, 255, 0.95); }
-    .pnode-sub { font-size: 11.5px; font-weight: 450; fill: rgba(255, 255, 255, 0.46); }
-    .psvg-mono {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.13em;
-      fill: rgba(255, 255, 255, 0.30);
-    }
-    .pnode rect.pbox {
-      fill: rgba(255, 255, 255, 0.04);
-      stroke: rgba(255, 255, 255, 0.16);
-      stroke-width: 1;
-      transition: fill 0.4s var(--ease), stroke 0.4s var(--ease);
-    }
-    .pflow { fill: none; stroke: rgba(255, 255, 255, 0.26); stroke-width: 1.1; }
-    .pflow-dash {
-      fill: none;
-      stroke: rgba(255, 255, 255, 0.55);
-      stroke-width: 1.1;
-      stroke-dasharray: 3 9;
-      animation: pflowMove 2.1s linear infinite;
-    }
-    @keyframes pflowMove { to { stroke-dashoffset: -24; } }
-
-    .branch-go, .branch-free { transition: opacity 0.45s var(--ease); }
-    .prism[data-route="go"] .branch-free { opacity: 0.16; }
-    .prism[data-route="free"] .branch-go { opacity: 0.16; }
-    .prism[data-route="go"] .branch-go .pflow-dash,
-    .prism[data-route="free"] .branch-free .pflow-dash { stroke: rgba(255, 255, 255, 0.85); }
-    .prism[data-route="go"] .node-go rect.pbox { fill: rgba(255, 255, 255, 0.10); stroke: rgba(255, 255, 255, 0.55); }
-    .prism[data-route="free"] .node-free rect.pbox { fill: rgba(255, 255, 255, 0.10); stroke: rgba(255, 255, 255, 0.55); }
-
-    .route-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 4px;
-      padding: 4px;
-      margin-top: 14px;
-      border-radius: 11px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    .route-tab {
-      border: none;
-      background: transparent;
-      color: rgba(255, 255, 255, 0.52);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 8px 6px;
-      border-radius: 8px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.2s ease, color 0.2s ease;
-    }
-    .route-tab.active { background: rgba(255, 255, 255, 0.92); color: #08090b; }
-    .prism-cap {
-      margin-top: 12px;
-      padding: 0 4px 2px;
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: rgba(255, 255, 255, 0.50);
-      min-height: 38px;
-    }
-
-    /* ── Sections ───────────────────────────────────────────────── */
-    .section {
-      padding: clamp(64px, 8vw, 112px) 0;
-      border-bottom: 1px solid var(--line);
-      scroll-margin-top: 76px;
-    }
-    .section:last-of-type { border-bottom: none; }
-
-    .sec-head {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-      gap: clamp(14px, 3vw, 56px);
-      align-items: end;
-      margin-bottom: clamp(28px, 3.6vw, 46px);
-    }
-    .sec-head h2 {
-      position: relative;
-      padding-top: 20px;
-      font-size: clamp(25px, 3.2vw, 38px);
-      font-weight: 620;
-      letter-spacing: -0.032em;
-      line-height: 1.12;
-      text-wrap: balance;
-    }
-    .sec-head h2::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 26px;
-      height: 1px;
-      background: var(--ink);
-      opacity: 0.55;
-    }
-    .sec-head p {
-      max-width: 48ch;
-      color: var(--ink-2);
-      font-size: 14.5px;
-      line-height: 1.6;
-    }
-    @media (max-width: 780px) {
-      .sec-head { grid-template-columns: 1fr; align-items: start; }
-    }
-
-    /* ── Architecture: flow + scope ─────────────────────────────── */
-    .arch-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
-      gap: 18px;
-      align-items: stretch;
-    }
-    @media (max-width: 880px) {
-      .arch-layout { grid-template-columns: 1fr; }
-    }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      padding: 22px;
-      min-width: 0;
-    }
-    .flow-diagram {
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      height: 100%;
-      justify-content: space-between;
-    }
-    .flow-nodes {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-    }
-    @media (max-width: 640px) {
-      .flow-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    .flow-node {
-      border: 1px solid var(--line);
-      background: var(--bg);
-      border-radius: 11px;
-      padding: 13px 12px;
-      text-align: left;
-      color: var(--ink-3);
-      font-family: inherit;
-      cursor: pointer;
-      min-width: 0;
-      transition: transform 0.2s var(--ease), border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
-    }
-    .flow-node:hover { transform: translateY(-2px); border-color: var(--line-strong); color: var(--ink-2); }
-    .flow-node.active {
-      border-color: var(--ink);
-      background: var(--surface);
-      color: var(--ink);
-    }
-    .flow-node-title {
-      font-size: 12.5px;
-      font-weight: 620;
-      color: var(--ink);
-      margin-top: 10px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .flow-node-sub {
-      font-size: 11px;
-      color: var(--ink-3);
-      margin-top: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .flow-detail {
-      border-top: 1px solid var(--line);
-      padding-top: 14px;
-      font-size: 13.5px;
-      line-height: 1.6;
-      color: var(--ink-2);
-      min-height: 96px;
-    }
-    .flow-detail strong {
-      display: block;
-      color: var(--ink);
-      font-size: 13.5px;
-      font-weight: 620;
-      margin-bottom: 5px;
-    }
-
-    .scope-tabs {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 3px;
-      background: var(--surface-2);
-      padding: 4px;
-      border-radius: 10px;
-      margin: 16px 0 16px;
-    }
-    .scope-tab {
-      border: none;
-      background: transparent;
-      color: var(--ink-2);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 7px 4px;
-      border-radius: 7px;
-      cursor: pointer;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: background 0.18s ease, color 0.18s ease;
-    }
-    .scope-tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10); }
-    .scope-list {
-      list-style: none;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      font-size: 13px;
-      color: var(--ink-2);
-    }
-    .scope-list li { display: flex; align-items: flex-start; gap: 9px; line-height: 1.5; }
-    .scope-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--ink);
-      flex-shrink: 0;
-      margin-top: 8px;
-    }
-    .scope-dot.off { background: var(--line-strong); }
-
-    /* ── Scroll-scrubbed tagline ────────────────────────────────── */
-    .reveal-section {
-      padding: clamp(84px, 11vw, 150px) 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .reveal-text {
-      max-width: 24ch;
-      font-size: clamp(27px, 4vw, 46px);
-      font-weight: 600;
-      line-height: 1.22;
-      letter-spacing: -0.035em;
-      color: var(--ink);
-      text-wrap: pretty;
-    }
-    .reveal-word { display: inline-block; color: var(--ink); }
-    @media (max-width: 700px) {
-      .reveal-text { max-width: 100%; }
-    }
-
-    /* ── Quota workflow + console ───────────────────────────────── */
-    .wf-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
-      gap: clamp(22px, 3.4vw, 46px);
-      align-items: start;
-    }
-    @media (max-width: 900px) {
-      .wf-layout { grid-template-columns: 1fr; }
-    }
-    .wf-steps { display: flex; flex-direction: column; min-width: 0; }
-    .wf-step {
-      display: grid;
-      grid-template-columns: 32px minmax(0, 1fr);
-      gap: 14px;
-      padding: 18px 0;
-      border-top: 1px solid var(--line);
-    }
-    .wf-step:last-of-type { border-bottom: 1px solid var(--line); }
-    .wf-num {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.12em;
-      color: var(--ink-3);
-      padding-top: 5px;
-    }
-    .wf-step h3 { font-size: 15px; font-weight: 620; letter-spacing: -0.012em; }
-    .wf-step p { font-size: 13.5px; color: var(--ink-2); margin-top: 5px; line-height: 1.58; }
-    .wf-note { margin-top: 18px; font-size: 12.5px; color: var(--ink-3); }
-
-    .console-frame {
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      overflow: hidden;
-      background: var(--surface);
-      min-width: 0;
-      box-shadow: 0 26px 64px rgba(11, 12, 14, 0.12);
-    }
-    @media (prefers-color-scheme: dark) {
-      .console-frame { box-shadow: 0 26px 64px rgba(0, 0, 0, 0.55); }
-    }
-    .window-bar {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--line);
-      background: var(--surface-2);
-    }
-    .win-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); flex-shrink: 0; }
-    .win-title {
-      margin-left: 6px;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--ink-3);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .window-body { background: var(--surface-2); }
-    .window-body img { display: block; width: 100%; height: auto; }
-
-    /* ── Install ────────────────────────────────────────────────── */
-    .install-tabs {
-      display: inline-flex;
-      gap: 3px;
-      background: var(--surface-2);
-      padding: 4px;
-      border-radius: 10px;
-      margin-bottom: 14px;
-      max-width: 100%;
-      flex-wrap: wrap;
-    }
-    .install-tab {
-      border: none;
-      background: transparent;
-      color: var(--ink-2);
-      font-family: inherit;
-      font-size: 12.5px;
-      font-weight: 600;
-      padding: 7px 14px;
-      border-radius: 7px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.18s ease, color 0.18s ease;
-    }
-    .install-tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10); }
-
-    .cmd-box {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      background: var(--surface-2);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 13px 15px;
-    }
-    .cmd-box code {
-      flex: 1 1 auto;
-      min-width: 0;
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: var(--ink);
-      overflow-wrap: anywhere;
-      word-break: break-word;
-    }
-    .copy-btn {
-      flex-shrink: 0;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 7px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform 0.16s var(--ease), border-color 0.16s ease, background 0.16s ease;
-    }
-    .copy-btn:hover { border-color: var(--ink-3); }
-    .copy-btn:active { transform: scale(0.96); }
-
-    .steps-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 22px;
-      margin-top: 24px;
-    }
-    @media (max-width: 720px) {
-      .steps-row { grid-template-columns: 1fr; gap: 0; }
-      .step-item { border-top: 1px solid var(--line); padding: 14px 0; }
-    }
-    .step-item { border-top: 1px solid var(--line); padding-top: 14px; min-width: 0; }
-    .step-title { font-size: 13.5px; font-weight: 620; margin-bottom: 4px; }
-    .step-desc { font-size: 13px; color: var(--ink-2); line-height: 1.58; }
-
-    /* ── Capabilities: hairline editorial grid ──────────────────── */
-    .cap-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      border-top: 1px solid var(--line);
-      border-left: 1px solid var(--line);
-    }
-    @media (max-width: 720px) {
-      .cap-grid { grid-template-columns: 1fr; }
-    }
-    .cap-cell {
-      padding: 26px 24px;
-      border-right: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-      background: var(--surface);
-      min-width: 0;
-      transition: transform 0.22s var(--ease), background 0.22s ease;
-    }
-    .cap-cell:hover { background: var(--bg); transform: translateY(-2px); }
-    .cap-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-    .cap-ico { color: var(--ink); opacity: 0.72; display: inline-flex; flex-shrink: 0; }
-    .cap-cell h3 { font-size: 15px; font-weight: 620; letter-spacing: -0.012em; }
-    .cap-cell p { font-size: 13.5px; color: var(--ink-2); max-width: 54ch; line-height: 1.6; }
-
-    /* ── FAQ ────────────────────────────────────────────────────── */
-    .faq-list { border-top: 1px solid var(--line); }
-    .faq-item { border-bottom: 1px solid var(--line); }
-    .faq-q {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 18px 2px;
-      background: transparent;
-      border: none;
-      color: var(--ink);
-      font-family: inherit;
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: -0.01em;
-      text-align: left;
-      cursor: pointer;
-    }
-    .faq-plus {
-      font-size: 17px;
-      font-weight: 400;
-      color: var(--ink-3);
-      flex-shrink: 0;
-      transition: transform 0.24s var(--ease);
-    }
-    .faq-item.open .faq-plus { transform: rotate(45deg); }
-    .faq-a {
-      display: none;
-      padding: 0 2px 18px;
-      max-width: 66ch;
-      font-size: 14px;
-      line-height: 1.62;
-      color: var(--ink-2);
-    }
-    .faq-item.open .faq-a { display: block; }
-
-    /* ── Footer ─────────────────────────────────────────────────── */
-    footer {
-      padding: 30px 0 46px;
-      border-top: 1px solid var(--line);
-      font-size: 13px;
-      color: var(--ink-3);
-    }
-    .foot-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px 20px;
-    }
-    .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
-    footer a { color: var(--ink-2); text-decoration: none; }
-    footer a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
-      .pflow-dash { animation: none; }
-    }
-  </style>
 </head>
 <body>
-  <nav class="site-nav">
+  <div class="aurora" aria-hidden="true"><span class="a1"></span><span class="a2"></span><span class="a3"></span></div>
+
+  <nav class="navbar">
     <div class="container nav-inner">
       <a class="brand" href="#top" translate="no">
-        <span class="brand-mark" aria-hidden="true">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" role="presentation" focusable="false">
-            <defs>
-              <linearGradient id="brandAurora" x1="3" y1="3" x2="21" y2="21" gradientUnits="userSpaceOnUse">
-                <stop offset="0" stop-color="#60a5fa" />
-                <stop offset="0.5" stop-color="#38bdf8" />
-                <stop offset="1" stop-color="#a78bfa" />
-              </linearGradient>
-            </defs>
-            <ellipse cx="12" cy="15.6" rx="8.6" ry="3.6" transform="rotate(-14 12 15.6)" stroke="url(#brandAurora)" stroke-width="1.5" stroke-linecap="round" opacity="0.75" />
-            <circle cx="20.1" cy="13.6" r="1.15" fill="url(#brandAurora)" />
-            <path d="M12 3.4c.52 3.2 1.96 4.64 5.16 5.16-3.2.52-4.64 1.96-5.16 5.16-.52-3.2-1.96-4.64-5.16-5.16 3.2-.52 4.64-1.96 5.16-5.16Z" fill="url(#brandAurora)" />
-          </svg>
-        </span>
+        <svg class="logo" width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <defs><linearGradient id="lgAurora" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#60a5fa" /><stop offset=".5" stop-color="#38bdf8" /><stop offset="1" stop-color="#a78bfa" />
+          </linearGradient></defs>
+          <ellipse cx="16" cy="18.6" rx="12" ry="4.4" transform="rotate(-16 16 18.6)" stroke="url(#lgAurora)" stroke-width="1.4" opacity=".7" />
+          <circle cx="27.2" cy="14.6" r="1.4" fill="url(#lgAurora)" />
+          <path d="M16 3.6c.72 4.8 2.8 6.9 7.6 7.6-4.8.72-6.9 2.8-7.6 7.6-.72-4.8-2.8-6.9-7.6-7.6 4.8-.72 6.9-2.8 7.6-7.6Z" fill="url(#lgAurora)" />
+        </svg>
         <span>OpenCode for Antigravity</span>
       </a>
       <div class="nav-links">
-        <a class="nav-link hide-sm" href="#architecture" data-i18n="navArch"></a>
-        <a class="nav-link hide-sm" href="#install" data-i18n="navInstall"></a>
-        <a class="nav-link hide-sm" href="#features" data-i18n="navFeatures"></a>
+        <a class="nav-link" href="#architecture" data-i18n="nav.architecture">Architecture</a>
+        <a class="nav-link" href="#install" data-i18n="nav.install">Install</a>
+        <a class="nav-link" href="#features" data-i18n="nav.features">Features</a>
         <a class="nav-link" href="https://github.com/YulenJade/opencode-for-antigravity" target="_blank" rel="noopener noreferrer" translate="no">GitHub</a>
-        <button id="langToggle" class="lang-btn" type="button">English</button>
+        <button id="langToggle" class="lang-btn" type="button" data-i18n="lang.toggle">中文</button>
       </div>
     </div>
   </nav>
 
   <main id="top">
+    <!-- (a) Hero -->
     <section class="hero">
-      <div class="hero-bg" aria-hidden="true"></div>
       <div class="container hero-grid">
-        <div class="hero-lead">
-          <p class="eyebrow" data-enter="1" data-i18n="heroEyebrow"></p>
-          <h1 data-enter="1" data-i18n="heroTitle"></h1>
-          <p class="hero-copy" data-enter="2" data-i18n="heroDesc"></p>
-          <div class="hero-actions" data-enter="3">
-            <a class="btn primary" href="#install" data-i18n="ctaInstall"></a>
-            <a class="btn ghost" href="https://github.com/YulenJade/opencode-for-antigravity" target="_blank" rel="noopener noreferrer" data-i18n="ctaGithub"></a>
+        <div class="hero-copy">
+          <p class="eyebrow" translate="no">v1.7.3 · MIT · macOS / Windows / Linux</p>
+          <h1 data-i18n="hero.title">Let Antigravity plan. OpenCode does the heavy lifting.</h1>
+          <p class="hero-sub" data-i18n="hero.subtitle">An open-source Google Antigravity plugin that auto-delegates coding, refactoring and deep analysis to your local OpenCode CLI — DeepSeek-first, quota-aware, with a live blackboard console.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#install" data-i18n="cta.install">Install in one line</a>
+            <a class="btn btn-ghost" href="https://github.com/YulenJade/opencode-for-antigravity" target="_blank" rel="noopener noreferrer" data-i18n="cta.github">View on GitHub</a>
           </div>
-          <div class="hero-meta tabular" data-enter="4">
-            <span translate="no">v1.7.3 · MIT</span>
-            <span class="sep" aria-hidden="true"></span>
-            <span>macOS · Windows · Linux</span>
-            <span class="sep" aria-hidden="true"></span>
-            <span data-i18n="heroNote"></span>
-          </div>
+          <p class="hero-note" data-i18n="hero.note">Local-first · No relay service · node:sqlite zero-dependency</p>
         </div>
 
-        <figure id="prism" class="prism" data-enter="2" data-route="go">
-          <div class="prism-head">
-            <span class="mono-label" data-i18n="prismLabel"></span>
-            <span class="mono-label" translate="no">v1.7.3</span>
-          </div>
-          <div class="prism-svg">
-            <svg viewBox="0 0 440 300" role="img" aria-labelledby="prismTitle" preserveAspectRatio="xMidYMid meet">
-              <title id="prismTitle">Antigravity plans, the Watchdog guards the run, and OpenCode routes execution to Go or Free models.</title>
-              <defs>
-                <marker id="pArrow" viewBox="0 0 8 8" refX="6.2" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                  <path d="M0 0.8 L6 4 L0 7.2" fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
-                </marker>
-              </defs>
+        <aside class="glass blackboard" aria-label="Live blackboard preview">
+          <header class="bb-head">
+            <span class="bb-title" data-i18n="bb.title">Live Blackboard</span>
+            <span class="pulse" aria-hidden="true"></span>
+            <span class="mono dim" translate="no">v1.7.3</span>
+          </header>
+          <div class="bb-row"><span class="bb-key" data-i18n="bb.task">Task</span><span class="mono" translate="no">refactor: quota-guard</span></div>
+          <div class="bb-row"><span class="bb-key" data-i18n="bb.route">Route</span><span class="chip mono" translate="no">OpenCode Free</span></div>
+          <div class="bb-row"><span class="bb-key" data-i18n="bb.watchdog">Watchdog</span><span class="mono ok" translate="no">150s · healthy</span></div>
+          <div class="bb-row"><span class="bb-key" data-i18n="bb.quota">Quota saved</span><span class="mono ok">≈ 86%</span></div>
+          <div class="bb-log mono" translate="no"><span>→ delegating to deepseek-chat…</span><span>✓ patch applied · 4 files</span></div>
+        </aside>
+      </div>
 
-              <!-- connectors -->
-              <path class="pflow" d="M124 142 H156" marker-end="url(#pArrow)"/>
-              <path class="pflow-dash" d="M124 142 H156"/>
-              <g class="branch-go">
-                <path class="pflow" d="M272 142 C 291 142, 289 72, 302 72" marker-end="url(#pArrow)"/>
-                <path class="pflow-dash" d="M272 142 C 291 142, 289 72, 302 72"/>
-              </g>
-              <g class="branch-free">
-                <path class="pflow" d="M272 142 C 291 142, 289 212, 302 212" marker-end="url(#pArrow)"/>
-                <path class="pflow-dash" d="M272 142 C 291 142, 289 212, 302 212"/>
-              </g>
-
-              <!-- node: antigravity -->
-              <g>
-                <rect class="pbox" x="6" y="110" width="118" height="64" rx="12"/>
-                <text class="pnode-title" x="65" y="138" text-anchor="middle" data-i18n="pA"></text>
-                <text class="pnode-sub" x="65" y="157" text-anchor="middle" data-i18n="pAs"></text>
-              </g>
-              <!-- node: watchdog -->
-              <g>
-                <rect class="pbox" x="160" y="110" width="112" height="64" rx="12"/>
-                <text class="pnode-title" x="216" y="138" text-anchor="middle" data-i18n="pB"></text>
-                <text class="pnode-sub" x="216" y="157" text-anchor="middle" data-i18n="pBs"></text>
-              </g>
-              <!-- node: go -->
-              <g class="node-go">
-                <rect class="pbox" x="306" y="40" width="128" height="64" rx="12"/>
-                <text class="pnode-title" x="370" y="68" text-anchor="middle" translate="no">OpenCode Go</text>
-                <text class="pnode-sub" x="370" y="87" text-anchor="middle" data-i18n="pCs"></text>
-              </g>
-              <!-- node: free -->
-              <g class="node-free">
-                <rect class="pbox" x="306" y="180" width="128" height="64" rx="12"/>
-                <text class="pnode-title" x="370" y="208" text-anchor="middle" translate="no">OpenCode Free</text>
-                <text class="pnode-sub" x="370" y="227" text-anchor="middle" data-i18n="pDs"></text>
-              </g>
-
-              <!-- footer rule -->
-              <line x1="6" y1="266" x2="434" y2="266" stroke="rgba(255,255,255,0.08)" stroke-width="1"/>
-              <text class="psvg-mono" x="6" y="288" data-i18n="prismFoot"></text>
-              <text class="psvg-mono" x="434" y="288" text-anchor="end" translate="no">node:sqlite</text>
-            </svg>
-          </div>
-          <div class="route-tabs" role="group" aria-label="Routing target">
-            <button type="button" class="route-tab active" data-route="go" data-i18n="routeGo"></button>
-            <button type="button" class="route-tab" data-route="free" data-i18n="routeFree"></button>
-          </div>
-          <figcaption class="prism-cap" id="prismCap"></figcaption>
+      <div class="container">
+        <figure class="glass showcase">
+          <div class="win-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="win-title" data-i18n="showcase.title">Live side-pane console — demo</span></div>
+          <img src="./demo.gif" alt="OpenCode for Antigravity live side-pane console demo" loading="lazy" decoding="async" />
         </figure>
       </div>
     </section>
 
-    <section id="taglineReveal" class="reveal-section">
-      <div class="container">
-        <div id="revealText" class="reveal-text" aria-live="polite"></div>
-      </div>
+    <!-- (b) Tagline Reveal (ScrollTrigger word reveal) -->
+    <section id="taglineReveal" class="reveal">
+      <div class="container"><h2 id="revealText" class="reveal-text" data-i18n="tagline">Your Antigravity quota should be spent on thinking — not on waiting.</h2></div>
     </section>
 
+    <!-- (c) Routing & Quota Architecture -->
     <section id="architecture" class="section">
       <div class="container">
-        <div class="sec-head">
-          <h2 data-i18n="archTitle"></h2>
-          <p data-i18n="archDesc"></p>
-        </div>
-
-        <div class="arch-layout">
-          <div class="panel flow-diagram" data-reveal>
-            <div class="flow-nodes" role="tablist">
-              <button type="button" class="flow-node active" data-flow="ag">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
-                <div class="flow-node-title" data-i18n="n1t"></div>
-                <div class="flow-node-sub" data-i18n="n1s"></div>
-              </button>
-              <button type="button" class="flow-node" data-flow="wd">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                <div class="flow-node-title" data-i18n="n2t"></div>
-                <div class="flow-node-sub" data-i18n="n2s"></div>
-              </button>
-              <button type="button" class="flow-node" data-flow="oc">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-                <div class="flow-node-title" data-i18n="n3t"></div>
-                <div class="flow-node-sub" data-i18n="n3s"></div>
-              </button>
-              <button type="button" class="flow-node" data-flow="ui">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
-                <div class="flow-node-title" data-i18n="n4t"></div>
-                <div class="flow-node-sub" data-i18n="n4s"></div>
-              </button>
-            </div>
-
-            <div class="flow-detail">
-              <strong id="flowDetailTitle"></strong>
-              <span id="flowDetailBody"></span>
+        <header class="sec-head"><h2 data-i18n="arch.title">Routing &amp; Quota Architecture</h2><p data-i18n="arch.subtitle">Pick a tier to see how Antigravity plans, the 150s Watchdog guards the run, and OpenCode routes execution.</p></header>
+        <div class="glass arch-card" id="archCard" data-route="free">
+          <div class="route-tabs" role="tablist" aria-label="Routing tier">
+            <button class="route-tab active" type="button" data-route="free" data-i18n="route.free">Free</button>
+            <button class="route-tab" type="button" data-route="go" data-i18n="route.go">Go</button>
+            <button class="route-tab" type="button" data-route="pro" data-i18n="route.pro">Pro</button>
+          </div>
+          <div class="flow-row">
+            <div class="flow-node"><strong translate="no">Antigravity</strong><span class="fn-sub" data-i18n="arch.n1">Plans &amp; reviews</span></div>
+            <svg class="flow-arrow" viewBox="0 0 24 16" fill="none" aria-hidden="true"><path d="M2 8h18m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <div class="flow-node"><strong data-i18n="arch.n2">Watchdog 150s</strong><span class="fn-sub" data-i18n="arch.n2s">Anti-stall guardrail</span></div>
+            <svg class="flow-arrow" viewBox="0 0 24 16" fill="none" aria-hidden="true"><path d="M2 8h18m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <div class="flow-node target">
+              <strong class="tgt tgt-free" translate="no">OpenCode Free</strong>
+              <strong class="tgt tgt-go" translate="no">OpenCode Go</strong>
+              <strong class="tgt tgt-pro" translate="no">Your API</strong>
+              <span class="fn-sub" data-i18n="arch.n3s">DeepSeek-first matching</span>
             </div>
           </div>
-
-          <div class="panel" data-reveal>
-            <h3 style="font-size:15px;font-weight:620;letter-spacing:-0.012em;" data-i18n="scopePanelTitle"></h3>
-            <p style="font-size:13px;color:var(--ink-2);margin-top:4px;" data-i18n="scopePanelDesc"></p>
-            <div class="scope-tabs">
-              <button type="button" class="scope-tab" data-scope="code" data-i18n="scopeCode"></button>
-              <button type="button" class="scope-tab active" data-scope="standard" data-i18n="scopeStd"></button>
-              <button type="button" class="scope-tab" data-scope="all" data-i18n="scopeAll"></button>
-            </div>
-            <ul id="scopeList" class="scope-list"></ul>
-          </div>
+          <p class="flow-cap cap-free" data-i18n="arch.capFree">Free tier: Antigravity plans → Watchdog guards the 150s window → OpenCode Free (DeepSeek) executes; on 429 or stall it retries down the ladder and never auto-upgrades.</p>
+          <p class="flow-cap cap-go" data-i18n="arch.capGo">Go tier: default routing to the OpenCode Go ladder, with automatic fallback to Free models on rate limits or stalls.</p>
+          <p class="flow-cap cap-pro" data-i18n="arch.capPro">Pro tier: reserved for tasks that truly need it — heavy refactors and long-context analysis, always behind an explicit user choice.</p>
         </div>
       </div>
     </section>
 
-    <section id="workflow" class="section">
-      <div class="container">
-        <div class="sec-head">
-          <h2 data-i18n="wfTitle"></h2>
-          <p data-i18n="wfDesc"></p>
-        </div>
-
-        <div class="wf-layout">
-          <div class="wf-steps" data-stagger>
-            <article class="wf-step" data-reveal>
-              <span class="wf-num" translate="no">01</span>
-              <div>
-                <h3 data-i18n="w1t"></h3>
-                <p data-i18n="w1d"></p>
-              </div>
-            </article>
-            <article class="wf-step" data-reveal>
-              <span class="wf-num" translate="no">02</span>
-              <div>
-                <h3 data-i18n="w2t"></h3>
-                <p data-i18n="w2d"></p>
-              </div>
-            </article>
-            <article class="wf-step" data-reveal>
-              <span class="wf-num" translate="no">03</span>
-              <div>
-                <h3 data-i18n="w3t"></h3>
-                <p data-i18n="w3d"></p>
-              </div>
-            </article>
-            <p class="wf-note" data-i18n="wfNote"></p>
-          </div>
-
-          <div class="console-frame" data-reveal>
-            <div class="window-bar">
-              <span class="win-dot" aria-hidden="true"></span>
-              <span class="win-dot" aria-hidden="true"></span>
-              <span class="win-dot" aria-hidden="true"></span>
-              <span class="win-title" data-i18n="consoleLabel"></span>
-            </div>
-            <div class="window-body">
-              <img src="./demo.gif" alt="OpenCode for Antigravity Live Console Demo" loading="lazy" decoding="async" />
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
+    <!-- (d) One-line Install -->
     <section id="install" class="section">
       <div class="container">
-        <div class="sec-head">
-          <h2 data-i18n="installTitle"></h2>
-          <p data-i18n="installDesc"></p>
-        </div>
-
-        <div class="panel" data-reveal>
-          <div class="install-tabs">
-            <button type="button" class="install-tab active" data-os="unix" translate="no">macOS / Linux</button>
-            <button type="button" class="install-tab" data-os="win" translate="no">Windows (PowerShell)</button>
+        <header class="sec-head"><h2 data-i18n="install.title">One-line install</h2><p data-i18n="install.subtitle">Runs on macOS, Windows and Linux. Local-only, no relay in the middle.</p></header>
+        <div class="glass install-card">
+          <div class="cmd-row">
+            <span class="cmd-os" data-i18n="install.unix">macOS / Linux</span>
+            <code id="cmdUnix" translate="no">curl -fsSL https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.sh | bash</code>
+            <button class="copy-btn" type="button" data-copy="cmdUnix" data-i18n="install.copy">Copy</button>
           </div>
-          <div class="cmd-box">
-            <code id="installCmd" translate="no">curl -fsSL https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.sh | bash</code>
-            <button id="copyInstallBtn" class="copy-btn" type="button" data-i18n="copy"></button>
+          <div class="cmd-row">
+            <span class="cmd-os" translate="no">Windows PowerShell</span>
+            <code id="cmdWin" translate="no">irm https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.ps1 | iex</code>
+            <button class="copy-btn" type="button" data-copy="cmdWin" data-i18n="install.copy">Copy</button>
           </div>
-
-          <div class="steps-row" data-stagger>
-            <div class="step-item" data-reveal>
-              <div class="step-title" data-i18n="s1t"></div>
-              <div class="step-desc" data-i18n="s1d"></div>
-            </div>
-            <div class="step-item" data-reveal>
-              <div class="step-title" data-i18n="s2t"></div>
-              <div class="step-desc" data-i18n="s2d"></div>
-            </div>
-            <div class="step-item" data-reveal>
-              <div class="step-title" data-i18n="s3t"></div>
-              <div class="step-desc" data-i18n="s3d"></div>
-            </div>
-          </div>
+          <p class="install-note" data-i18n="install.note">The installer wires the plugin into Antigravity and verifies the OpenCode CLI. Update anytime with one click from the side-pane console.</p>
         </div>
       </div>
     </section>
 
+    <!-- (e) Bento Feature Grid -->
     <section id="features" class="section">
       <div class="container">
-        <div class="sec-head">
-          <h2 data-i18n="featTitle"></h2>
-          <p data-i18n="featDesc"></p>
-        </div>
-
-        <div class="cap-grid" data-stagger>
-          <div class="cap-cell" data-reveal>
-            <div class="cap-head">
-              <span class="cap-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
-              <h3 data-i18n="f1t"></h3>
-            </div>
-            <p data-i18n="f1d"></p>
-          </div>
-          <div class="cap-cell" data-reveal>
-            <div class="cap-head">
-              <span class="cap-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
-              <h3 data-i18n="f2t"></h3>
-            </div>
-            <p data-i18n="f2d"></p>
-          </div>
-          <div class="cap-cell" data-reveal>
-            <div class="cap-head">
-              <span class="cap-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6.36 6.36"/></svg></span>
-              <h3 data-i18n="f3t"></h3>
-            </div>
-            <p data-i18n="f3d"></p>
-          </div>
-          <div class="cap-cell" data-reveal>
-            <div class="cap-head">
-              <span class="cap-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
-              <h3 data-i18n="f4t"></h3>
-            </div>
-            <p data-i18n="f4d"></p>
-          </div>
-          <div class="cap-cell" data-reveal>
-            <div class="cap-head">
-              <span class="cap-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></span>
-              <h3 data-i18n="f5t"></h3>
-            </div>
-            <p data-i18n="f5d"></p>
-          </div>
-          <div class="cap-cell" data-reveal>
-            <div class="cap-head">
-              <span class="cap-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></span>
-              <h3 data-i18n="f6t"></h3>
-            </div>
-            <p data-i18n="f6d"></p>
-          </div>
+        <header class="sec-head"><h2 data-i18n="feat.title">Everything in one bento</h2><p data-i18n="feat.subtitle">Six capabilities that keep Antigravity light and your quota intact.</p></header>
+        <div class="bento-grid">
+          <article class="glass bento b1">
+            <span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M7 9h6M7 13h10"/></svg></span>
+            <h3 data-i18n="f1.title">Live Blackboard</h3>
+            <p data-i18n="f1.desc">A frosted side-pane console synced via node:sqlite — sessions, tool steps and model calls appear in real time.</p>
+          </article>
+          <article class="glass bento b2">
+            <span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span>
+            <h3 data-i18n="f2.title">150s Watchdog &amp; Anti-Stall Guardrails</h3>
+            <p data-i18n="f2.desc">Stalls and 429s are detected and auto-recovered: kill the run, reroute, and retry down the model ladder.</p>
+          </article>
+          <article class="glass bento b3">
+            <span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6"/><line x1="12" y1="19" x2="20" y2="19"/></svg></span>
+            <h3 data-i18n="f3.title">DeepSeek-First &amp; Go Model Matching</h3>
+            <p data-i18n="f3.desc">Free models first, paid tiers only when earned — per-tier ladders with graceful fallback.</p>
+          </article>
+          <article class="glass bento b4">
+            <span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
+            <h3 data-i18n="f4.title">Skill Vault On-Demand (agy-skill)</h3>
+            <p data-i18n="f4.desc">Load domain skills just-in-time instead of bloating every prompt with references.</p>
+          </article>
+          <article class="glass bento b5">
+            <span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21.2 15.9A10 10 0 1 1 12 2v10z"/><path d="M22 12A10 10 0 0 0 12.1 2.1z"/></svg></span>
+            <h3 data-i18n="f5.title">Usage Donut &amp; Tier Analytics</h3>
+            <p data-i18n="f5.desc">A live donut of token spend per tier, so you always know exactly what saved you what.</p>
+          </article>
+          <article class="glass bento b6">
+            <span class="ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></span>
+            <h3 data-i18n="f6.title">Zero-Dep node:sqlite &amp; 1-Click Update</h3>
+            <p data-i18n="f6.desc">No bundled dependencies; update the whole plugin from the console in a single click.</p>
+          </article>
         </div>
       </div>
     </section>
 
+    <!-- (f) FAQ -->
     <section id="faq" class="section">
-      <div class="container">
-        <div class="sec-head">
-          <h2 data-i18n="faqTitle"></h2>
-        </div>
-        <div class="faq-list" data-stagger>
-          <div class="faq-item open" data-reveal>
-            <button type="button" class="faq-q"><span data-i18n="q1"></span><span class="faq-plus" aria-hidden="true">+</span></button>
-            <div class="faq-a" data-i18n="a1"></div>
-          </div>
-          <div class="faq-item" data-reveal>
-            <button type="button" class="faq-q"><span data-i18n="q2"></span><span class="faq-plus" aria-hidden="true">+</span></button>
-            <div class="faq-a" data-i18n="a2"></div>
-          </div>
-          <div class="faq-item" data-reveal>
-            <button type="button" class="faq-q"><span data-i18n="q3"></span><span class="faq-plus" aria-hidden="true">+</span></button>
-            <div class="faq-a" data-i18n="a3"></div>
-          </div>
-          <div class="faq-item" data-reveal>
-            <button type="button" class="faq-q"><span data-i18n="q4"></span><span class="faq-plus" aria-hidden="true">+</span></button>
-            <div class="faq-a" data-i18n="a4"></div>
-          </div>
+      <div class="container faq-wrap">
+        <h2 data-i18n="faq.title">FAQ</h2>
+        <div class="faq-list">
+          <details class="faq-item" open><summary data-i18n="q1">Does this send my code anywhere?</summary><p data-i18n="a1">No. OpenCode runs locally inside your workspace; nothing passes through a relay service.</p></details>
+          <details class="faq-item"><summary data-i18n="q2">Which models does it use?</summary><p data-i18n="a2">DeepSeek free models by default, the OpenCode Go ladder next, and your own third-party API keys — never auto-upgrading to paid tiers.</p></details>
+          <details class="faq-item"><summary data-i18n="q3">What happens when a run stalls?</summary><p data-i18n="a3">The Watchdog monitors stdout and the SQLite WAL; after 150s of silence it kills the run, reroutes, and retries automatically.</p></details>
+          <details class="faq-item"><summary data-i18n="q4">How do I update?</summary><p data-i18n="a4">Open the side-pane console and click Update — or simply re-run the one-line installer.</p></details>
         </div>
       </div>
     </section>
   </main>
 
-  <footer>
+  <footer class="footer">
     <div class="container foot-inner">
-      <span translate="no">Built by <a href="https://github.com/YulenJade" target="_blank" rel="noopener noreferrer">YulenJade</a> · MIT License · v1.7.3</span>
+      <span class="dim" translate="no">Built by <a href="https://github.com/YulenJade" target="_blank" rel="noopener noreferrer">YulenJade</a> · MIT License · v1.7.3</span>
       <div class="foot-links">
-        <a href="https://github.com/YulenJade/opencode-for-antigravity" target="_blank" rel="noopener noreferrer" data-i18n="footRepo"></a>
-        <a href="https://github.com/YulenJade/opencode-for-antigravity/releases" target="_blank" rel="noopener noreferrer" data-i18n="ctaReleases"></a>
+        <a href="https://github.com/YulenJade/opencode-for-antigravity" target="_blank" rel="noopener noreferrer" data-i18n="footer.repo">Repository</a>
+        <a href="https://github.com/YulenJade/opencode-for-antigravity/releases" target="_blank" rel="noopener noreferrer" data-i18n="footer.releases">Releases</a>
         <a href="https://opencode.ai" target="_blank" rel="noopener noreferrer" translate="no">OpenCode.ai</a>
       </div>
     </div>
   </footer>
 
-  <!-- GSAP + ScrollTrigger load in <head> (jsDelivr, unpkg fallback above); motion.js wires the animation layer -->
-  <script src="./motion.js"></script>
-  <script>
-    const COPY = {
-      zh: {
-        toggle: 'English',
-        navArch: '工作原理',
-        navInstall: '安装',
-        navFeatures: '功能',
-        heroEyebrow: '开源 · 本地优先 · 零中转服务',
-        heroTitle: '让 Antigravity 专注统筹，把重活自动交给本地 OpenCode',
-        heroDesc: '面向 Google Antigravity 的开源调度插件。自动将写代码、重构与重度分析委派给本地 OpenCode CLI（DeepSeek 优先），配合零依赖实时控制台、看门狗降级与一键自更新，大幅节省你的对话额度。',
-        ctaInstall: '一键安装',
-        ctaGithub: '在 GitHub 查看',
-        ctaReleases: '发行说明',
-        heroNote: '无需 API 转发服务 · 本地运行',
-        prismLabel: '调度链路',
-        routeGo: 'OpenCode Go',
-        routeFree: 'OpenCode Free',
-        pA: 'Antigravity',
-        pAs: '轻量总控',
-        pB: '看门狗',
-        pBs: '限流 / 卡死兜底',
-        pCs: '付费额度梯队',
-        pDs: '零成本优先',
-        prismFoot: '本地进程 · 零中转',
-        prismCapGo: '默认路由：Antigravity 规划 → 看门狗守护 → OpenCode Go 梯队执行；命中 429 或卡死时自动回退到下一个轻量模型。',
-        prismCapFree: '零成本优先：Antigravity 规划 → 看门狗守护 → OpenCode Free 执行；仅在失败时沿梯队向上重试，绝不自动升 Pro。',
-        archTitle: '闭环架构与委派粒度',
-        archDesc: '点击下方任意节点查看调度链路，或在右侧切换 3 级委派范围。',
-        n1t: 'Antigravity 总控',
-        n1s: '读取本地规则',
-        n2t: '智能看门狗',
-        n2s: '超时限流自动切',
-        n3t: 'OpenCode CLI',
-        n3s: 'Free / Go / 第三方',
-        n4t: '实时侧边栏',
-        n4s: 'node:sqlite 同步',
-        flowDetails: {
-          ag: ['1. Antigravity 轻量化总控', '每次派发前实时读取本地 AGENTS.local.md，确认自动开关、委派范围与首选模型，只保留最精简的上下文进行规划与验收。'],
-          wd: ['2. 智能看门狗自动兜底（绝不乱升 Pro）', 'run-opencode.mjs 同时监听标准输出与 opencode.db-wal 写入时间戳；遇限流报错或长时间卡死自动终止并切换到下一轻量模型重试。'],
-          oc: ['3. 本地 OpenCode 多模型执行', '固定在当前 Antigravity 工作区目录执行，支持免费 DeepSeek、OpenCode Go、自有第三方 API，以及并发 git worktree 省流版 Swarm。'],
-          ui: ['4. 纯净光学玻璃侧边栏控制台', '通过 Node.js 内置 node:sqlite 零依赖同步当前工作区会话与工具步骤，并提供环形饼图、账号一键登录与 GitHub 一键更新。'],
-        },
-        scopePanelTitle: '3 级委派范围预览',
-        scopePanelDesc: '随时在侧边栏切换，即刻写入本地规则文件且零 Git 污染。',
-        scopeCode: '仅编码',
-        scopeStd: '标准省流',
-        scopeAll: '极限全量',
-        scopes: {
-          code: [
-            [true, '写代码、修改文件、重构与修 Bug'],
-            [false, '多文件日志排查与大型代码库分析'],
-            [false, '长文写作、翻译、总结与长问答'],
-            [false, '反重力内置浏览器与专属 MCP 工具'],
-          ],
-          standard: [
-            [true, '写代码、修改文件、重构与修 Bug'],
-            [true, '重度多文件分析、日志排查与批处理'],
-            [false, '短问答留在反重力快速秒回'],
-            [false, '反重力内置浏览器与专属 MCP 工具'],
-          ],
-          all: [
-            [true, '写代码、修改文件、重构与修 Bug'],
-            [true, '重度多文件分析与跨目录探索'],
-            [true, '长文写作、翻译、方案起草与长问答'],
-            [false, '仅反重力专属工具与一句话短确认留在本端'],
-          ],
-        },
-        revealTokens: [
-          '省下宝贵的旗舰对话额度，', ' ', '让规划归 ', 'Antigravity，', ' ',
-          '让繁重的读写与编码', '自动交给本地 ', 'OpenCode。',
-        ],
-        wfTitle: '额度是这样省下来的',
-        wfDesc: '三步闭环：规划留在 Antigravity，读写与编码交给本地进程，失败由看门狗兜底。',
-        w1t: '规划与验收留在本端',
-        w1d: 'Antigravity 只读取精简规则并派发任务，不把整仓库上下文塞进旗舰额度。',
-        w2t: '重活交给本地执行',
-        w2d: 'OpenCode CLI 在真实工作区里读文件、改代码、跑命令，每一步都实时同步回侧边栏。',
-        w3t: '失败自动回退',
-        w3d: '看门狗监听标准输出与 db-wal 时间戳，卡死或限流即终止，并按梯队换模型重跑。',
-        wfNote: '同一份任务，旗舰额度只消耗规划与验收那部分。',
-        consoleLabel: '实时控制台 · 侧边栏',
-        installTitle: '一条命令装好，开箱即用',
-        installDesc: '支持 macOS、Windows 与 Linux，安装后可在侧边栏直接检查版本并一键更新。',
-        copy: '复制命令',
-        copied: '已复制',
-        s1t: '1. 运行安装脚本',
-        s1d: '自动克隆至 ~/.gemini/config/plugins/opencode 并检查本地依赖。',
-        s2t: '2. 放行终端权限',
-        s2d: '在 Antigravity Settings → Terminal commands 中添加 opencode（或首次弹窗点 Always Allow）。',
-        s3t: '3. 打开控制台',
-        s3d: '重启 Antigravity 后打开右侧 OpenCode 控制台，即可开关自动调度与查看实时步骤。',
-        featTitle: '为省额度与工程效率而打磨',
-        featDesc: '从底层模型调度到侧边栏每一像素的交互，全部围绕低开销与高可靠性设计。',
-        f1t: 'DeepSeek 优先省额度梯队',
-        f1d: '优先免费与轻量 Go Flash 模型（绝不自动升 Pro），也可自动扫描本机 opencode models 指定任意第三方 API（DeepSeek、OpenRouter、Ollama 等）。',
-        f2t: '工作区隔离的并行调度',
-        f2d: '按当前 Antigravity 工作区过滤会话并同步左侧栏对话名；支持多路 OpenCode 并发运行，并以并行切换标签实时查看。',
-        f3t: '模型占比环形图与分区明细',
-        f3d: '交互式 SVG 环形饼图展示 Top 5 模型消耗分布，按 Free / Go / API 自动分组并默认折叠收起，保持页面清爽。',
-        f4t: 'iOS 26 液态拖拽交互与双语',
-        f4d: '支持 1:1 跟手拖拽开关与分段滑块、自动跟随 Antigravity 宿主深浅色外观，并支持中英文一键切换。',
-        f5t: '插件内账号登录与一键自更新',
-        f5d: '只读展示已连接提供商并一键唤起终端登录；内置 GitHub 版本检查与一键拉取更新，完整保留本地偏好设置。',
-        f6t: '零外部依赖跨平台支持',
-        f6d: '优先采用 Node.js 内置 node:sqlite 读取本地状态库，Windows 无需额外安装 sqlite3 工具即可使用全部实时监控功能。',
-        faqTitle: '常见问题',
-        q1: '它具体是如何帮我节省 Antigravity 额度的？',
-        a1: 'Antigravity 只保留精简的统筹与验收上下文，把需要反复读文件、改代码和排错的耗时步骤交给本地 OpenCode（默认优先零成本 Free 模型或你的 OpenCode Go 会员额度）。',
-        q2: '如果免费模型卡住或限流了怎么办？',
-        a2: '内置看门狗（run-opencode.mjs）同时监控输出与本地数据库写入，遇到长时间卡顿或 429 限流会自动终止卡死进程并切换到梯队下一个轻量模型重跑（绝不乱升昂贵的 Pro）。',
-        q3: '可以接入自己的第三方 API 中转站吗？',
-        a3: '可以。在 OpenCode 中配置任意第三方 API 后，点击面板右上角刷新按钮，即可在「指定首选模型」的「自有 API」分组中直接选用并统计费用。',
-        q4: '如何更新到最新版本？',
-        a4: '直接在侧边栏「插件版本与更新」行点击「检查」和「更新」即可自动完成 git pull，你的本地开关和模型设置（.state.json）不会被覆盖。',
-        footRepo: 'GitHub 仓库',
-      },
-      en: {
-        toggle: '中文',
-        navArch: 'How It Works',
-        navInstall: 'Install',
-        navFeatures: 'Features',
-        heroEyebrow: 'Open source · local-first · no relay',
-        heroTitle: 'Keep Antigravity light. Delegate heavy execution to local OpenCode.',
-        heroDesc: 'An open-source Google Antigravity plugin that routes coding, refactoring, and heavy analysis to your local OpenCode CLI (DeepSeek-first) — with a zero-dependency live side-pane console, stall watchdog, and one-click updates.',
-        ctaInstall: 'Install Now',
-        ctaGithub: 'View on GitHub',
-        ctaReleases: 'Releases',
-        heroNote: 'Runs 100% locally · No relay server',
-        prismLabel: 'Dispatch pipeline',
-        routeGo: 'OpenCode Go',
-        routeFree: 'OpenCode Free',
-        pA: 'Antigravity',
-        pAs: 'orchestrator',
-        pB: 'Watchdog',
-        pBs: 'stall / 429',
-        pCs: 'paid ladder',
-        pDs: 'zero-cost first',
-        prismFoot: 'LOCAL PROCESS · ZERO RELAY',
-        prismCapGo: 'Default route: Antigravity plans → watchdog guards → OpenCode Go executes. A 429 or a stall drops to the next lightweight model.',
-        prismCapFree: 'Zero-cost first: Antigravity plans → watchdog guards → OpenCode Free executes, stepping up the ladder only when a run fails. Never auto-burns Pro.',
-        archTitle: 'Orchestration Loop & Scope Control',
-        archDesc: 'Click any stage below to inspect the pipeline, or preview the 3-level delegation scopes.',
-        n1t: 'Antigravity',
-        n1s: 'Reads local rules',
-        n2t: 'Watchdog',
-        n2s: 'Auto-fallback runner',
-        n3t: 'OpenCode CLI',
-        n3s: 'Free / Go / Custom',
-        n4t: 'Live Side Pane',
-        n4s: 'node:sqlite sync',
-        flowDetails: {
-          ag: ['1. Lightweight Antigravity Orchestrator', 'Reads local AGENTS.local.md before each dispatch to honor your live toggle, scope, and model preference while keeping Antigravity context slim.'],
-          wd: ['2. Smart Stall & Rate-Limit Watchdog', 'run-opencode.mjs monitors both stdout and opencode.db-wal timestamps, killing hung runs and escalating to the next Flash/Free fallback (never auto-burning Pro).'],
-          oc: ['3. Local OpenCode Multi-Model Worker', 'Executes strictly inside the active Antigravity workspace with support for free DeepSeek, OpenCode Go, third-party APIs, and parallel git worktrees.'],
-          ui: ['4. Optical-Glass Side-Pane Console', 'Uses Node.js built-in node:sqlite to stream workspace-scoped tool steps, interactive donut analytics, quick login, and one-click GitHub self-updates.'],
-        },
-        scopePanelTitle: '3-Level Delegation Scope',
-        scopePanelDesc: 'Switch anytime from the side pane. Syncs to gitignored local rules.',
-        scopeCode: 'Code Only',
-        scopeStd: 'Standard',
-        scopeAll: 'Max Save',
-        scopes: {
-          code: [
-            [true, 'Coding, file edits, refactoring & bug fixes'],
-            [false, 'Heavy codebase & log analysis'],
-            [false, 'Long writing, translation & general Q&A'],
-            [false, 'Antigravity built-in browser & native MCP tools'],
-          ],
-          standard: [
-            [true, 'Coding, file edits, refactoring & bug fixes'],
-            [true, 'Heavy multi-file analysis & batch doc tasks'],
-            [false, 'Quick Q&A stays fast in Antigravity'],
-            [false, 'Antigravity built-in browser & native MCP tools'],
-          ],
-          all: [
-            [true, 'Coding, file edits, refactoring & bug fixes'],
-            [true, 'Heavy multi-file & cross-repo exploration'],
-            [true, 'Writing, translation, planning & long answers'],
-            [false, 'Only native Antigravity tools & quick confirmations stay local'],
-          ],
-        },
-        revealTokens: [
-          'Save', 'your', 'flagship', 'quota.', 'Let', 'Antigravity', 'orchestrate,',
-          'while', 'local', 'OpenCode', 'executes', 'every', 'heavy', 'step.',
-        ],
-        wfTitle: 'Where the quota actually goes',
-        wfDesc: 'A three-step loop: planning stays in Antigravity, file work runs locally, and the watchdog covers every failure.',
-        w1t: 'Plan and review stay local',
-        w1d: 'Antigravity reads a slim rule set and dispatches the task — no whole-repo context burned on flagship quota.',
-        w2t: 'Heavy work runs on your machine',
-        w2d: 'OpenCode CLI reads files, edits code, and runs commands inside the real workspace, streaming every step back to the side pane.',
-        w3t: 'Failure falls back automatically',
-        w3d: 'The watchdog watches stdout and db-wal timestamps, kills stalled runs, and retries with the next model in the ladder.',
-        wfNote: 'Same task, but flagship quota only pays for planning and review.',
-        consoleLabel: 'Live console · side pane',
-        installTitle: 'Install in One Command',
-        installDesc: 'Built for macOS, Windows, and Linux with in-pane version checks and updates.',
-        copy: 'Copy',
-        copied: 'Copied',
-        s1t: '1. Run the installer',
-        s1d: 'Clones into ~/.gemini/config/plugins/opencode and checks local prerequisites.',
-        s2t: '2. Allow terminal command',
-        s2d: 'Add opencode in Antigravity Settings → Terminal commands (or click Always Allow once).',
-        s3t: '3. Open the console',
-        s3d: 'Restart Antigravity if needed and open OpenCode Console in the side pane.',
-        featTitle: 'Engineered for Quota Efficiency',
-        featDesc: 'Every layer from model escalation to side-pane rendering is built for low overhead.',
-        f1t: 'DeepSeek-First Quota Ladder',
-        f1d: 'Stays on Free & Flash models (never auto-escalates to expensive Pro), or pick any custom third-party API auto-discovered via opencode models.',
-        f2t: 'Workspace-Scoped Parallel Sync',
-        f2d: 'Filters sessions strictly to your active Antigravity workspace, syncs sidebar conversation titles, and lets you switch across concurrent workers.',
-        f3t: 'Model Usage Donut & Tier Groups',
-        f3d: 'Interactive SVG donut chart for Top 5 models alongside collapsible Free / Go / API model breakdowns.',
-        f4t: 'iOS 26 Draggable Controls & i18n',
-        f4d: '1:1 draggable Liquid Glass toggle and segmented controls, live Antigravity host theme sync, and instant Chinese / English switching.',
-        f5t: 'In-Pane Sign-In & Self-Update',
-        f5d: 'Shows connected accounts safely, launches opencode auth login in Terminal, and pulls GitHub updates in one click without losing local state.',
-        f6t: 'Zero-Dependency Windows Support',
-        f6d: 'Uses Node.js built-in node:sqlite to query local sessions with zero external binaries required on Windows, macOS, or Linux.',
-        faqTitle: 'FAQ',
-        q1: 'How does it save Google Antigravity quota?',
-        a1: 'Antigravity stays slim as an orchestrator and reviewer while delegating multi-file reads, code generation, and debugging to local OpenCode CLI.',
-        q2: 'What happens if a free model hangs or hits rate limits?',
-        a2: 'The watchdog (run-opencode.mjs) monitors stdout and database activity, kills hung runs, and retries with the next Flash/Free model automatically.',
-        q3: 'Can I use third-party API providers?',
-        a3: 'Yes. Add any provider in OpenCode, click Refresh in the side pane, and select it under the Custom API group in Preferred Model.',
-        q4: 'How do I update the plugin?',
-        a4: 'Click Check and Update directly inside the OpenCode Console side pane, or run git pull in ~/.gemini/config/plugins/opencode.',
-        footRepo: 'GitHub Repository',
-      },
-    };
-
-    const INSTALL_CMDS = {
-      unix: 'curl -fsSL https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.sh | bash',
-      win: 'irm https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.ps1 | iex',
-    };
-
-    let lang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
-    let activeFlow = 'ag';
-    let activeScope = 'standard';
-    let activeOs = 'unix';
-    let activeRoute = 'go';
-    let tagTween = null;
-
-    const MOTION = !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !!window.gsap;
-    if (MOTION && window.ScrollTrigger) window.gsap.registerPlugin(window.ScrollTrigger);
-
-    function renderFlow() {
-      const [title, body] = COPY[lang].flowDetails[activeFlow];
-      const t = document.getElementById('flowDetailTitle');
-      const b = document.getElementById('flowDetailBody');
-      if (t) t.textContent = title;
-      if (b) b.textContent = body;
-      document.querySelectorAll('.flow-node').forEach((n) => {
-        n.classList.toggle('active', n.dataset.flow === activeFlow);
-      });
-    }
-
-    function renderScope() {
-      const items = COPY[lang].scopes[activeScope];
-      const list = document.getElementById('scopeList');
-      if (!list) return;
-      list.innerHTML = '';
-      items.forEach(([enabled, text]) => {
-        const li = document.createElement('li');
-        const dot = document.createElement('span');
-        dot.className = enabled ? 'scope-dot' : 'scope-dot off';
-        const span = document.createElement('span');
-        span.textContent = text;
-        if (!enabled) span.style.opacity = '0.55';
-        li.append(dot, span);
-        list.appendChild(li);
-      });
-      document.querySelectorAll('.scope-tab').forEach((b) => {
-        b.classList.toggle('active', b.dataset.scope === activeScope);
-      });
-    }
-
-    function renderRoute() {
-      const prism = document.getElementById('prism');
-      const cap = document.getElementById('prismCap');
-      if (prism) prism.dataset.route = activeRoute;
-      if (cap) cap.textContent = COPY[lang][activeRoute === 'go' ? 'prismCapGo' : 'prismCapFree'];
-      document.querySelectorAll('.route-tab').forEach((b) => {
-        b.classList.toggle('active', b.dataset.route === activeRoute);
-      });
-    }
-
-    function setupTagline() {
-      const container = document.getElementById('revealText');
-      if (!container) return;
-      if (tagTween) {
-        if (tagTween.scrollTrigger) tagTween.scrollTrigger.kill();
-        tagTween.kill();
-        tagTween = null;
-      }
-      container.innerHTML = '';
-
-      COPY[lang].revealTokens.forEach((tok) => {
-        if (tok === ' ') {
-          container.appendChild(document.createTextNode(' '));
-          return;
-        }
-        const span = document.createElement('span');
-        span.className = 'reveal-word';
-        span.textContent = tok;
-        container.appendChild(span);
-        if (lang === 'en') container.appendChild(document.createTextNode(' '));
-      });
-
-      if (!MOTION || !window.ScrollTrigger) return;
-      const words = container.querySelectorAll('.reveal-word');
-      tagTween = window.gsap.from(words, {
-        opacity: 0.12,
-        y: 14,
-        ease: 'none',
-        duration: 1,
-        stagger: 0.35,
-        scrollTrigger: {
-          trigger: container,
-          start: 'top 82%',
-          end: 'bottom 56%',
-          scrub: 0.5,
-        },
-      });
-    }
-
-    function renderAll() {
-      const d = COPY[lang];
-      document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
-      document.getElementById('langToggle').textContent = d.toggle;
-      document.querySelectorAll('[data-i18n]').forEach((el) => {
-        const k = el.dataset.i18n;
-        if (typeof d[k] === 'string') el.textContent = d[k];
-      });
-      renderFlow();
-      renderScope();
-      renderRoute();
-      setupTagline();
-      if (window.ScrollTrigger) window.ScrollTrigger.refresh();
-    }
-
-    function initMotion() {
-      if (!MOTION || window.__ocMotionExternal) return;
-      const gsap = window.gsap;
-
-      gsap.from('.hero [data-enter]', {
-        opacity: 0,
-        y: 22,
-        duration: 0.95,
-        ease: 'power3.out',
-        stagger: 0.085,
-        delay: 0.05,
-        clearProps: 'opacity,transform',
-      });
-
-      if (!window.ScrollTrigger) return;
-
-      document.querySelectorAll('[data-reveal]').forEach((el) => {
-        if (el.closest('[data-stagger]')) return;
-        gsap.from(el, {
-          opacity: 0,
-          y: 26,
-          duration: 0.85,
-          ease: 'power3.out',
-          scrollTrigger: { trigger: el, start: 'top 90%' },
-        });
-      });
-
-      document.querySelectorAll('[data-stagger]').forEach((grid) => {
-        const items = grid.querySelectorAll('[data-reveal]');
-        if (!items.length) return;
-        gsap.from(items, {
-          opacity: 0,
-          y: 24,
-          duration: 0.8,
-          ease: 'power3.out',
-          stagger: 0.075,
-          scrollTrigger: { trigger: grid, start: 'top 86%' },
-        });
-      });
-
-      window.addEventListener('load', () => window.ScrollTrigger.refresh());
-    }
-
-    document.getElementById('langToggle').addEventListener('click', () => {
-      lang = lang === 'zh' ? 'en' : 'zh';
-      renderAll();
-    });
-
-    document.querySelectorAll('.flow-node').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeFlow = btn.dataset.flow;
-        renderFlow();
-      });
-    });
-
-    document.querySelectorAll('.scope-tab').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeScope = btn.dataset.scope;
-        renderScope();
-      });
-    });
-
-    document.querySelectorAll('.route-tab').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeRoute = btn.dataset.route;
-        renderRoute();
-      });
-    });
-
-    document.querySelectorAll('.install-tab').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeOs = btn.dataset.os;
-        document.querySelectorAll('.install-tab').forEach((b) => b.classList.toggle('active', b === btn));
-        document.getElementById('installCmd').textContent = INSTALL_CMDS[activeOs];
-      });
-    });
-
-    function copyText(text) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
-      }
-      return Promise.resolve(legacyCopy(text));
-    }
-
-    function legacyCopy(text) {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.top = '-1000px';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        return true;
-      } catch (err) {
-        return false;
-      }
-    }
-
-    document.getElementById('copyInstallBtn').addEventListener('click', async (e) => {
-      const btn = e.currentTarget;
-      const text = document.getElementById('installCmd').textContent.trim();
-      const ok = await copyText(text);
-      if (!ok) return;
-      btn.textContent = COPY[lang].copied;
-      setTimeout(() => { btn.textContent = COPY[lang].copy; }, 1600);
-    });
-
-    document.querySelectorAll('.faq-q').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const item = btn.closest('.faq-item');
-        if (item) item.classList.toggle('open');
-      });
-    });
-
-    renderAll();
-    initMotion();
-
-    // Failsafe: if requestAnimationFrame is throttled (background tab at load),
-    // never leave the hero entrance stuck at its "from" opacity.
-    setTimeout(function () {
-      document.querySelectorAll('.hero [data-enter]').forEach(function (el) {
-        if (parseFloat(getComputedStyle(el).opacity) < 0.6) {
-          el.style.opacity = '';
-          el.style.transform = '';
-        }
-      });
-    }, 3000);
-  </script>
+  <script src="./app.js" defer></script>
 </body>
 </html>
