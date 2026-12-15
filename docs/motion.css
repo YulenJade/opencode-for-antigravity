@@ -64,7 +64,107 @@
   transform: translateY(0);
 }
 
-/* ── 3. Reduced-motion safety ────────────────────────────────────────────── */
+/* ── 3. Gemini-style aurora backdrop (soft mesh, low opacity) ────────────── */
+
+/* Ambient page tint. Painted as a background layer (never an overlay) so
+   text contrast is untouched; !important only to survive the inline
+   `body { background: var(--bg) }` shorthand in index.html. */
+body {
+  background-image:
+    radial-gradient(58% 42% at 8% 0%, rgba(66, 133, 244, 0.055) 0%, transparent 68%),
+    radial-gradient(46% 38% at 96% 6%, rgba(56, 189, 248, 0.045) 0%, transparent 66%),
+    radial-gradient(52% 46% at 78% 92%, rgba(139, 92, 246, 0.040) 0%, transparent 70%) !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+  background-size: cover !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background-image:
+      radial-gradient(56% 40% at 6% -2%, rgba(66, 133, 244, 0.085) 0%, transparent 66%),
+      radial-gradient(44% 36% at 98% 4%, rgba(56, 189, 248, 0.060) 0%, transparent 64%),
+      radial-gradient(54% 48% at 74% 96%, rgba(139, 92, 246, 0.070) 0%, transparent 70%) !important;
+  }
+}
+
+/* Hero aurora: sits under the architectural grid (.hero-bg, z-index -1) and
+   under all content, so the hairline mesh and hero text stay crisp. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: -14% -8% auto -8%;
+  height: 128%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 46% at 18% 22%, rgba(66, 133, 244, 0.30) 0%, rgba(66, 133, 244, 0.09) 38%, transparent 72%),
+    radial-gradient(38% 42% at 62% 8%, rgba(56, 189, 248, 0.22) 0%, rgba(56, 189, 248, 0.06) 40%, transparent 74%),
+    radial-gradient(46% 50% at 88% 34%, rgba(139, 92, 246, 0.26) 0%, rgba(139, 92, 246, 0.08) 40%, transparent 76%),
+    radial-gradient(60% 60% at 50% 108%, rgba(66, 133, 244, 0.14) 0%, transparent 70%);
+  filter: blur(28px) saturate(118%);
+  opacity: 0.85;
+}
+
+@media (prefers-color-scheme: dark) {
+  .hero::before {
+    background:
+      radial-gradient(42% 46% at 18% 22%, rgba(66, 133, 244, 0.34) 0%, rgba(66, 133, 244, 0.10) 38%, transparent 72%),
+      radial-gradient(38% 42% at 62% 8%, rgba(56, 189, 248, 0.26) 0%, rgba(56, 189, 248, 0.07) 40%, transparent 74%),
+      radial-gradient(46% 50% at 88% 34%, rgba(139, 92, 246, 0.30) 0%, rgba(139, 92, 246, 0.09) 40%, transparent 76%),
+      radial-gradient(60% 60% at 50% 108%, rgba(66, 133, 244, 0.16) 0%, transparent 70%);
+    opacity: 0.92;
+  }
+}
+
+/* ── 4. Brand mark: dark translucent squircle + aurora border glow ───────── */
+/* Extra specificity to win over the inline `.brand-mark` rule in index.html. */
+.brand .brand-mark {
+  position: relative;
+  border-radius: 8px;
+  border: 1px solid rgba(96, 165, 250, 0.26);
+  background:
+    linear-gradient(158deg, rgba(28, 32, 40, 0.94) 0%, rgba(11, 13, 17, 0.97) 62%, rgba(16, 18, 24, 0.95) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.11),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.03),
+    0 6px 16px -10px rgba(66, 133, 244, 0.65);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.brand .brand-mark::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    142deg,
+    rgba(96, 165, 250, 0.85) 0%,
+    rgba(56, 189, 248, 0.30) 46%,
+    rgba(167, 139, 250, 0.72) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.brand .brand-mark svg {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 0 5px rgba(56, 189, 248, 0.35));
+}
+
+/* ── 5. Reduced-motion safety ────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   body::before {
     animation: none;
