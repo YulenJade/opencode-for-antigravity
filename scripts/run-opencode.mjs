@@ -15,6 +15,8 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(__dirname, '..');
 const STATE_PATH = join(PLUGIN_ROOT, '.state.json');
+const AGY_AGENT_PATH = join(homedir(), '.config', 'opencode', 'agents', 'agy-worker.md');
+const AGY_CONFIG_PATH = join(homedir(), '.config', 'opencode', 'opencode.agy.json');
 
 const STRATEGY_LADDERS = {
   'deepseek-free': [
@@ -115,6 +117,10 @@ function parseArgs(argv) {
     model: '',
     title: '',
     worktree: '',
+    worktreeSet: false,
+    agent: existsSync(AGY_AGENT_PATH) ? 'agy-worker' : '',
+    session: '',
+    raw: false,
     archived: false,
     stallSec: 150,
     maxSec: 600,
@@ -131,8 +137,18 @@ function parseArgs(argv) {
       opts.model = argv[++i];
     } else if (a === '--title' && argv[i + 1]) {
       opts.title = argv[++i];
-    } else if ((a === '-w' || a === '--worktree') && argv[i + 1]) {
-      opts.worktree = argv[++i];
+    } else if (a === '-w' || a === '--worktree') {
+      opts.worktreeSet = true;
+      if (argv[i + 1] && !argv[i + 1].startsWith('-')) {
+        opts.worktree = argv[++i];
+      }
+    } else if (a === '--agent' && argv[i + 1]) {
+      const v = argv[++i];
+      opts.agent = v === 'none' ? '' : v;
+    } else if ((a === '-s' || a === '--session') && argv[i + 1]) {
+      opts.session = argv[++i];
+    } else if (a === '--raw') {
+      opts.raw = true;
     } else if (a === '--archived') {
       opts.archived = true;
     } else if (a === '--stall-sec' && argv[i + 1]) {
@@ -177,33 +193,42 @@ function buildPrompt(opts) {
 function runAttempt(bin, model, opts) {
   return new Promise((resolveAttempt) => {
     const args = ['run', '--auto', '-m', model];
+    if (opts.agent) args.push('--agent', opts.agent);
     if (opts.title) args.push('--title', opts.title);
-    if (opts.worktree) args.push('-w', opts.worktree);
+    if (opts.session) args.push('--session', opts.session);
+    if (opts.worktreeSet || opts.worktree) {
+      if (opts.worktree) args.push('--worktree', opts.worktree);
+      else args.push('--worktree');
+    }
     if (opts.archived) args.push('--archived');
+    const jsonMode = !opts.raw;
+    if (jsonMode) args.push('--format', 'json');
     args.push(buildPrompt(opts));
+
+    const childEnv = { ...process.env };
+    if (existsSync(AGY_CONFIG_PATH) && !childEnv.OPENCODE_CONFIG) {
+      childEnv.OPENCODE_CONFIG = AGY_CONFIG_PATH;
+    }
 
     const child = spawn(bin, args, {
       cwd: process.cwd(),
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: process.env,
+      env: childEnv,
     });
+
+    const logLine = (s) => process.stderr.write(`${s}\n`);
 
     const startTs = Date.now();
     let lastActivityTs = startTs;
     let outBuf = '';
     let errBuf = '';
+    let jsonBuf = '';
+    let textOut = '';
+    let sessionId = '';
+    let tokens = { input: 0, output: 0, cache: 0 };
+    let lastToolKey = '';
+    let toolRepeat = 0;
     let killedReason = '';
-
-    const onChunk = (chunk, isErr) => {
-      const s = chunk.toString('utf-8');
-      lastActivityTs = Date.now();
-      if (isErr) errBuf += s;
-      else outBuf += s;
-      if (!killedReason && RATE_LIMIT_RE.test(s)) {
-        killedReason = 'rate_limit_or_provider_error';
-        terminate();
-      }
-    };
 
     const terminate = () => {
       try {
@@ -214,6 +239,96 @@ function runAttempt(bin, model, opts) {
           if (!child.killed) child.kill('SIGKILL');
         } catch {}
       }, 2000).unref();
+    };
+
+    const handleJsonLine = (line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      let evt;
+      try {
+        evt = JSON.parse(trimmed);
+      } catch {
+        // Non-JSON error/output line: capture for retry/fallback detection
+        errBuf += `${trimmed}\n`;
+        outBuf += `${trimmed}\n`;
+        if (!killedReason && RATE_LIMIT_RE.test(trimmed)) {
+          killedReason = 'rate_limit_or_provider_error';
+          terminate();
+        }
+        return;
+      }
+      const sid = evt.sessionID || evt.session_id || evt.session?.id;
+      if (sid && !sessionId) {
+        sessionId = sid;
+        logLine(`[opencode-watchdog] session: ${sessionId}`);
+      }
+      const type = evt.type;
+      const part = evt.part || evt;
+      if (type === 'tool_use') {
+        const tool = part.tool || part.name || 'unknown';
+        logLine(`[tool] ${tool}`);
+        lastActivityTs = Date.now();
+        const input = part.input ?? part.state?.input ?? part.args ?? null;
+        const key = `${tool}:${JSON.stringify(input)}`;
+        if (key === lastToolKey) toolRepeat++;
+        else {
+          lastToolKey = key;
+          toolRepeat = 1;
+        }
+        if (!killedReason && toolRepeat >= 4) {
+          killedReason = 'tool_loop_detected';
+          terminate();
+        }
+      } else if (type === 'text') {
+        const t = part.text ?? evt.text ?? '';
+        if (t) textOut += t;
+      } else if (type === 'step_finish') {
+        const tk = part.tokens || evt.tokens || {};
+        tokens.input += tk.input || 0;
+        tokens.output += tk.output || 0;
+        tokens.cache += tk.cache?.read || tk.cache_read || 0;
+      } else if (type === 'error') {
+        const errText =
+          part.error?.data?.message ||
+          part.error?.message ||
+          part.message ||
+          evt.error?.message ||
+          (typeof evt.error === 'string' ? evt.error : '') ||
+          JSON.stringify(part);
+        errBuf += `[error] ${errText}\n`;
+        if (!killedReason && RATE_LIMIT_RE.test(errText)) {
+          killedReason = 'rate_limit_or_provider_error';
+          terminate();
+        }
+      }
+    };
+
+    const onChunk = (chunk, isErr) => {
+      const s = chunk.toString('utf-8');
+      lastActivityTs = Date.now();
+      if (isErr) {
+        errBuf += s;
+        if (!killedReason && RATE_LIMIT_RE.test(s)) {
+          killedReason = 'rate_limit_or_provider_error';
+          terminate();
+        }
+        return;
+      }
+      if (jsonMode) {
+        jsonBuf += s;
+        let idx;
+        while ((idx = jsonBuf.indexOf('\n')) !== -1) {
+          const line = jsonBuf.slice(0, idx);
+          jsonBuf = jsonBuf.slice(idx + 1);
+          handleJsonLine(line);
+        }
+      } else {
+        outBuf += s;
+        if (!killedReason && RATE_LIMIT_RE.test(s)) {
+          killedReason = 'rate_limit_or_provider_error';
+          terminate();
+        }
+      }
     };
 
     child.stdout.on('data', (c) => onChunk(c, false));
@@ -242,12 +357,18 @@ function runAttempt(bin, model, opts) {
 
     child.on('close', (code) => {
       clearInterval(timer);
+      if (jsonMode && jsonBuf.trim()) handleJsonLine(jsonBuf);
       const ok = !killedReason && code === 0;
+      if (jsonMode && code === 0 && !killedReason) {
+        logLine(
+          `[opencode-watchdog] session=${sessionId || opts.session || 'unknown'} tokens(in=${tokens.input}, out=${tokens.output}, cache=${tokens.cache})`
+        );
+      }
       resolveAttempt({
         ok,
         code: code ?? 1,
         reason: killedReason || (code === 0 ? 'ok' : `exit_${code}`),
-        stdout: outBuf,
+        stdout: jsonMode ? textOut : outBuf,
         stderr: errBuf,
       });
     });
@@ -263,6 +384,11 @@ async function main() {
       JSON.stringify({
         ok: true,
         ladder,
+        agent: opts.agent,
+        session: opts.session,
+        worktree: opts.worktree,
+        raw: opts.raw,
+        agyConfigDetected: existsSync(AGY_CONFIG_PATH),
         stallSec: opts.stallSec,
         maxSec: opts.maxSec,
         guardrail: !opts.noGuardrail,

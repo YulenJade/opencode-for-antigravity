@@ -18,6 +18,11 @@ Use this skill when acting as the coordinator/reviewer while delegating concrete
 - Always pass `--auto` on non-interactive `opencode run` calls so OpenCode does not hang waiting for interactive permission prompts.
 - Pass `--title "<concise task or Antigravity conversation title>"` on `opencode run` calls so sessions appear cleanly named in the side-pane Live Sync instead of random snippets.
 - **Auto-Escalation on Stall / Timeout**: Prefer invoking `node ~/.gemini/config/plugins/opencode/scripts/run-opencode.mjs --title "<title>" "<prompt>"` (it reads `.state.json` live, injects anti-stall execution guardrails by default, kills any stalled run after 150s of silence or rate-limit errors, and automatically escalates to the next lightweight model in your strategy ladder without auto-escalating to `deepseek-v4-pro`; pass `--fast` for pinpoint small edits). If calling `opencode run` directly, set `NotificationTimeoutSeconds: 150`—when notified, check `manage_task(status)`; if stalled with no recent progress, kill it and immediately re-run with the next lightweight fallback model (`opencode/deepseek-v4.1-flash-free` / `opencode-go/deepseek-v4.1-flash` → `opencode-go/glm-5.3-flash`).
+- **`run-opencode.mjs` key flags**:
+  - Default headless agent is `agy-worker` (auto-enabled only when `~/.config/opencode/agents/agy-worker.md` exists; pass `--agent none` to omit, or `--agent <name>` to override). If `~/.config/opencode/opencode.agy.json` exists, it is auto-set as `OPENCODE_CONFIG` (unless already set in env).
+  - `--session <id>` / `-s <id>`: Resume an existing OpenCode session for follow-up fixes.
+  - `--worktree [name]` / `-w [name]`: Run in an isolated git worktree for parallel, non-overlapping tasks.
+  - `--raw`: Disable `--format json` NDJSON streaming (text output only); default mode streams tool/session/token telemetry and detects tool-call loops.
 
 ## 2. Model Selection Policy (DeepSeek-First & Quota-Saving)
 
@@ -63,7 +68,8 @@ Useful optional flags:
 - `-f <path>`: Attach specific reference files to the prompt.
 - `-w <name>`: Run in an isolated git worktree (recommended for risky refactors or parallel tasks).
 - `--archived`: Keep scripted runs out of the interactive OpenCode session list.
-- `-c` / `-s <session_id>`: Continue a previous session for follow-up fixes.
+- `-c` / `-s <session_id>`: Continue a previous session for follow-up fixes (in `run-opencode.mjs`: `--session <id>` / `-s <id>`).
+- `--worktree [name]` / `-w`: Parallel isolation in an isolated git worktree (also forwarded by `run-opencode.mjs`).
 
 For long-running coding tasks, set a reasonable `NotificationTimeoutSeconds` (e.g. `120`) instead of polling.
 
