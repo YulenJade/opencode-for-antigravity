@@ -1,0 +1,30 @@
+{
+  "mcpServers": {
+    "cheapai": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/cheapai/mcp-server.mjs"
+      ],
+      "tools": {
+        "cheapai_panel": {
+          "eager": true
+        },
+        "cheapai_save_settings": {
+          "eager": true
+        },
+        "cheapai_chat": {
+          "eager": true
+        },
+        "cheapai_batch": {
+          "eager": true
+        },
+        "cheapai_image": {
+          "eager": true
+        },
+        "cheapai_models": {
+          "eager": true
+        }
+      }
+    }
+  }
+}

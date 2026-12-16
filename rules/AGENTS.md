@@ -14,3 +14,21 @@ Act as a **lightweight orchestrator and reviewer** to conserve Antigravity quota
    - Short Q&A, quick conceptual explanations, or web searches.
    - When the user explicitly asks you to do it directly (e.g., "你自己改" / "不用 opencode").
    - Managing Antigravity's own customizations (`~/.gemini/config/...`) or conversation artifacts.
+
+<!-- CHEAPAI_RULES_START -->
+## CheapAI Relay Routing & OpenCode Coexistence
+
+Use the `cheapai` MCP server (`cheapai_chat`, `cheapai_batch`, `cheapai_image`, `cheapai_models`) strictly for **pure-model inference, cross-model review, batch processing, and image generation**—never as a replacement for `opencode` on workspace file editing:
+
+1. **Clear Division of Labor with `opencode`**:
+   - **File editing, refactoring, debugging, and running tests/builds**: Keep delegating to `opencode` (`run-opencode.mjs`) per the `opencode` plugin rules above.
+   - **Cross-model second opinion & code review**: Use `cheapai_chat(preset="review")` or `preset="coding_check"` to audit diffs, architecture plans, or tricky bugs.
+   - **High-concurrency pure-text batching**: Use `cheapai_batch(preset="fast_cheap")` for bulk translation, data extraction, or multi-item summarization instead of spawning heavy CLI sessions.
+   - **Image generation (explicit-only)**: **Never** call `cheapai_image` automatically (`$0.06/req`, ~¥0.4+ each); only invoke it when the user explicitly asks to generate an image.
+2. **Active Automation Mode (`max_delegate`)**:
+   - **Max-delegation mode**: Keep Antigravity as a slim orchestrator. For non-trivial analysis, planning, long-text summarization, batch tasks, and post-edit reviews, proactively delegate to `cheapai_chat` / `cheapai_batch` (while keeping code editing/testing on `opencode`).
+3. **Budget-First Defaults & Excluded Models**:
+   - **User-pinned default model**: Prefer `model="deepseek-v4.1-flash"` for `cheapai_chat` / `cheapai_batch` unless a specific task requires another model.
+   - **Never use excluded models**: `gpt-5.3-codex-spark`, `gpt-5.5`, `claude-fable-5-2`, `claude-haiku-4-5-20251001`, `claude-haiku-5-5`, `kimi-*`.
+   - Never expose or log `CHEAPAI_API_KEY` in outputs or workspace files.
+<!-- CHEAPAI_RULES_END -->

@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir, platform } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -1137,5 +1137,634 @@ app.api(
   },
   'GET'
 );
+
+const CHEAPAI_SETTINGS_PATH = join(PLUGIN_ROOT, 'cheapai', 'settings.json');
+const CHEAPAI_RULES_PATH = join(PLUGIN_ROOT, 'rules', 'AGENTS.md');
+const CHEAPAI_MODELS = [
+  'claude-opus-4-6',
+  'claude-opus-5-5',
+  'claude-sonnet-5-5',
+  'claude-haiku-4-5',
+  'gpt-6.2-sol',
+  'gpt-6.3-astra',
+  'gpt-6-luna',
+  'codex-auto-review',
+  'deepseek-v4.1-flash',
+  'deepseek-v4-pro-0813',
+  'qwen3.8-max',
+  'qwen3.7-max',
+  'glm-5.3',
+  'minimax-m3',
+  'mimo-v2.6-flash',
+  'mimo-v2.6-pro',
+];
+
+const DEFAULT_IMAGE_MODELS = ['gpt-image-2.6-flare', 'gpt-image-2.6-sunburst', 'gpt-image-2.5-flare'];
+
+function isImageModelId(m) {
+  const s = String(m || '').trim().toLowerCase();
+  if (!s || /vision|-vl\b/i.test(s)) return false;
+  return /^(gpt-image|dall-e|imagen|flux|mj|midjourney|stable-diffusion|sdxl|sd3|ideogram|recraft|kolors|wanx|qwen-image|seedream|grok-.*image)/i.test(s) ||
+    /(^|[-_\/])(image|img|paint|draw)([-_]|$)/i.test(s);
+}
+
+function isExcludedCheapAiModel(m) {
+  const s = String(m || '').trim().toLowerCase();
+  return (
+    ['gpt-5.3-codex-spark', 'gpt-5.5', 'claude-fable-5-2', 'claude-haiku-4-5-20251001', 'claude-haiku-5-5'].includes(s) ||
+    s.startsWith('kimi-')
+  );
+}
+
+function readCheapAiSettings() {
+  const defaults = { mode: 'review_only', preferredModel: 'auto', preferredImageModel: 'auto', allowAutoImage: false, allowOpenCodeMcp: true, selectedModels: [] };
+  try {
+    if (!existsSync(CHEAPAI_SETTINGS_PATH)) return defaults;
+    const raw = JSON.parse(readFileSync(CHEAPAI_SETTINGS_PATH, 'utf8'));
+    const mode = ['review_only', 'max_delegate', 'off'].includes(raw.mode) ? raw.mode : 'review_only';
+    const preferredModel =
+      typeof raw.preferredModel === 'string' && raw.preferredModel.trim() && !isExcludedCheapAiModel(raw.preferredModel)
+        ? raw.preferredModel.trim()
+        : 'auto';
+    const preferredImageModel =
+      typeof raw.preferredImageModel === 'string' && raw.preferredImageModel.trim() && !isExcludedCheapAiModel(raw.preferredImageModel)
+        ? raw.preferredImageModel.trim()
+        : 'auto';
+    const selectedModels = Array.isArray(raw.selectedModels)
+      ? [...new Set(raw.selectedModels.map((m) => String(m || '').trim()).filter((m) => m && !isExcludedCheapAiModel(m)))]
+      : [];
+    return {
+      mode,
+      preferredModel,
+      preferredImageModel,
+      allowAutoImage: Boolean(raw.allowAutoImage),
+      allowOpenCodeMcp: typeof raw.allowOpenCodeMcp === 'boolean' ? raw.allowOpenCodeMcp : true,
+      selectedModels,
+    };
+  } catch {
+    return defaults;
+  }
+}
+
+function saveCheapAiSettings(patch = {}) {
+  const prev = readCheapAiSettings();
+  const mode = ['review_only', 'max_delegate', 'off'].includes(patch.mode) ? patch.mode : prev.mode;
+  const selectedModels = Array.isArray(patch.selectedModels)
+    ? [...new Set(patch.selectedModels.map((m) => String(m || '').trim()).filter((m) => m && !isExcludedCheapAiModel(m)))]
+    : prev.selectedModels;
+  const rawModel = typeof patch.preferredModel === 'string' ? patch.preferredModel.trim() : prev.preferredModel;
+  let preferredModel = rawModel && rawModel !== 'auto' && !isExcludedCheapAiModel(rawModel) ? rawModel : 'auto';
+  if (selectedModels.length > 0 && preferredModel !== 'auto' && !selectedModels.includes(preferredModel)) {
+    preferredModel = 'auto';
+  }
+  const rawImgModel = typeof patch.preferredImageModel === 'string' ? patch.preferredImageModel.trim() : prev.preferredImageModel;
+  const preferredImageModel = rawImgModel && rawImgModel !== 'auto' && !isExcludedCheapAiModel(rawImgModel) ? rawImgModel : 'auto';
+  const next = {
+    mode,
+    preferredModel: rawModel === 'auto' ? 'auto' : preferredModel,
+    preferredImageModel: rawImgModel === 'auto' ? 'auto' : preferredImageModel,
+    allowAutoImage: typeof patch.allowAutoImage === 'boolean' ? patch.allowAutoImage : prev.allowAutoImage,
+    allowOpenCodeMcp: typeof patch.allowOpenCodeMcp === 'boolean' ? patch.allowOpenCodeMcp : prev.allowOpenCodeMcp,
+    selectedModels,
+  };
+  mkdirSync(dirname(CHEAPAI_SETTINGS_PATH), { recursive: true });
+  writeFileSync(CHEAPAI_SETTINGS_PATH, JSON.stringify(next, null, 2) + '\n', 'utf8');
+
+  // Sync AGENTS.md CheapAI section
+  const modeBlock =
+    next.mode === 'off'
+      ? '- **Auto-delegation is OFF**: Do NOT call `cheapai_chat` or `cheapai_batch` automatically; only invoke them when the user explicitly asks to use CheapAI.'
+      : next.mode === 'max_delegate'
+      ? '- **Max-delegation mode**: Keep Antigravity as a slim orchestrator. For non-trivial analysis, planning, long-text summarization, batch tasks, and post-edit reviews, proactively delegate to `cheapai_chat` / `cheapai_batch` (while keeping code editing/testing on `opencode`).'
+      : '- **Pre-implementation plan review**: For architecture changes, database/schema changes, or auth/payment/security logic, automatically call `cheapai_chat(preset="review")` on the concise plan before coding.\n   - **Post-edit diff review (proactive default)**: After any meaningful code change (new features, logic changes, bugfixes, or refactors—whether edited directly or by `opencode`), automatically pass the concise `git diff` (or changed snippet) to `cheapai_chat(preset="coding_check")` (or `"review"`) to let Claude/Codex catch edge-case bugs, regressions, or missing checks before reporting done.\n   - **Skip only trivial edits**: Only skip review for 1–2 line typo/comment/formatting tweaks, trivial config edits, or pure Q&A.';
+  const modelLine =
+    next.preferredModel !== 'auto'
+      ? `- **User-pinned default model**: Prefer \`model="${next.preferredModel}"\` for \`cheapai_chat\` / \`cheapai_batch\` unless a specific task requires another model.`
+      : '- Prefer presets (`review`, `coding_check`, `fast_cheap`, `long_context`, `reasoning`) so automatic fallback handles 429/5xx errors transparently.';
+  const imageLine = next.allowAutoImage
+    ? '- **Image generation**: `cheapai_image` (default `gpt-image-2.6-flare`, `$0.06/req`) may be used when generating UI assets or illustrations.'
+    : '- **Image generation (explicit-only)**: **Never** call `cheapai_image` automatically (`$0.06/req`, ~¥0.4+ each); only invoke it when the user explicitly asks to generate an image.';
+  const block = `<!-- CHEAPAI_RULES_START -->\n## CheapAI Relay Routing & OpenCode Coexistence\n\nUse the \`cheapai\` MCP server (\`cheapai_chat\`, \`cheapai_batch\`, \`cheapai_image\`, \`cheapai_models\`) strictly for **pure-model inference, cross-model review, batch processing, and image generation**—never as a replacement for \`opencode\` on workspace file editing:\n\n1. **Clear Division of Labor with \`opencode\`**:\n   - **File editing, refactoring, debugging, and running tests/builds**: Keep delegating to \`opencode\` (\`run-opencode.mjs\`) per the \`opencode\` plugin rules above.\n   - **Cross-model second opinion & code review**: Use \`cheapai_chat(preset="review")\` or \`preset="coding_check"\` to audit diffs, architecture plans, or tricky bugs.\n   - **High-concurrency pure-text batching**: Use \`cheapai_batch(preset="fast_cheap")\` for bulk translation, data extraction, or multi-item summarization instead of spawning heavy CLI sessions.\n   ${imageLine}\n2. **Active Automation Mode (\`${next.mode}\`)**:\n   ${modeBlock}\n3. **Budget-First Defaults & Excluded Models**:\n   ${modelLine}\n   - **Never use excluded models**: \`gpt-5.3-codex-spark\`, \`gpt-5.5\`, \`claude-fable-5-2\`, \`claude-haiku-4-5-20251001\`, \`claude-haiku-5-5\`, \`kimi-*\`.\n   - Never expose or log \`CHEAPAI_API_KEY\` in outputs or workspace files.\n<!-- CHEAPAI_RULES_END -->`;
+
+  try {
+    let existing = existsSync(CHEAPAI_RULES_PATH) ? readFileSync(CHEAPAI_RULES_PATH, 'utf8') : '';
+    const re = /<!-- CHEAPAI_RULES_START -->[\s\S]*?<!-- CHEAPAI_RULES_END -->/;
+    existing = re.test(existing) ? existing.replace(re, block) : `${existing.trimEnd()}\n\n${block}\n`;
+    writeFileSync(CHEAPAI_RULES_PATH, existing, 'utf8');
+  } catch {}
+
+  // Sync OpenCode MCP enabled flag
+  for (const file of ['opencode.json', 'opencode.agy.json']) {
+    const p = join(homedir(), '.config', 'opencode', file);
+    if (!existsSync(p)) continue;
+    try {
+      const cfg = JSON.parse(readFileSync(p, 'utf8'));
+      cfg.mcp = cfg.mcp || {};
+      cfg.mcp.servers = cfg.mcp.servers || {};
+      cfg.mcp.servers.cheapai = {
+        ...(cfg.mcp.servers.cheapai || {}),
+        type: 'local',
+        command: ['/opt/homebrew/bin/node', join(PLUGIN_ROOT, 'cheapai', 'mcp-server.mjs')],
+        enabled: Boolean(next.allowOpenCodeMcp),
+      };
+      writeFileSync(p, JSON.stringify(cfg, null, 2) + '\n', 'utf8');
+    } catch {}
+  }
+  return next;
+}
+
+const CHEAPAI_ENV_PATH = join(PLUGIN_ROOT, 'cheapai', '.env');
+const CHEAPAI_PROFILES_PATH = join(PLUGIN_ROOT, 'cheapai', 'profiles.json');
+
+function readCheapAiEnv() {
+  const out = { baseUrl: 'https://cheapai.info/v1', apiKey: '', extraKeys: [], apiFormat: 'openai', customModels: [] };
+  if (!existsSync(CHEAPAI_ENV_PATH)) return out;
+  try {
+    const raw = readFileSync(CHEAPAI_ENV_PATH, 'utf8');
+    for (const line of raw.split(/\r?\n/)) {
+      const t = line.trim();
+      if (!t || t.startsWith('#')) continue;
+      const eq = t.indexOf('=');
+      if (eq <= 0) continue;
+      const k = t.slice(0, eq).trim();
+      let v = t.slice(eq + 1).trim();
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
+      if (k === 'CHEAPAI_BASE_URL' && v) out.baseUrl = v.replace(/\/+$/, '');
+      if (k === 'CHEAPAI_API_KEY') out.apiKey = v;
+      if ((k === 'CHEAPAI_CN_API_KEY' || k === 'CHEAPAI_IMAGE_API_KEY') && v) out.extraKeys.push(v);
+      if (k === 'CHEAPAI_API_FORMAT' && v) out.apiFormat = v === 'anthropic' ? 'anthropic' : 'openai';
+      if (k === 'CHEAPAI_CUSTOM_MODELS' && v) {
+        out.customModels = v.split(',').map((s) => s.trim()).filter(Boolean);
+      }
+    }
+  } catch {}
+  return out;
+}
+
+function maskKey(k) {
+  if (!k || k.length < 10) return k ? '***' : '';
+  return `${k.slice(0, 6)}...${k.slice(-4)}`;
+}
+
+function getMergedCheapAiModels() {
+  const env = readCheapAiEnv();
+  const settings = readCheapAiSettings();
+  if (settings.selectedModels.length > 0) {
+    return [...new Set([...settings.selectedModels, ...env.customModels])]
+      .filter((m) => !isExcludedCheapAiModel(m) && !isImageModelId(m));
+  }
+  return [...new Set([...CHEAPAI_MODELS, ...env.customModels])]
+    .filter((m) => !isExcludedCheapAiModel(m) && !isImageModelId(m));
+}
+
+function getMergedCheapAiImageModels(extra = []) {
+  const env = readCheapAiEnv();
+  const settings = readCheapAiSettings();
+  const pickedImages = [...settings.selectedModels, ...env.customModels, ...extra].filter((m) => isImageModelId(m));
+  return [...new Set([...pickedImages, ...DEFAULT_IMAGE_MODELS])].filter((m) => !isExcludedCheapAiModel(m));
+}
+
+async function fetchLiveCheapAiModels() {
+  const env = readCheapAiEnv();
+  const keys = [env.apiKey, ...env.extraKeys].filter(Boolean);
+  if (!keys.length) {
+    return { ok: false, error: '未配置 API Key', fetchedModels: [], fetchedImageModels: [] };
+  }
+  const modelSet = new Set();
+  let lastErr = '';
+  for (const k of keys) {
+    try {
+      const ac = new AbortController();
+      const timer = setTimeout(() => ac.abort(), 10000);
+      const headers = env.apiFormat === 'anthropic'
+        ? { 'x-api-key': k, 'anthropic-version': '2023-06-01' }
+        : { Authorization: `Bearer ${k}` };
+      const res = await fetch(`${env.baseUrl}/models`, { headers, signal: ac.signal });
+      clearTimeout(timer);
+      if (res.ok) {
+        const j = await res.json();
+        if (Array.isArray(j?.data)) {
+          for (const m of j.data) {
+            if (m?.id && !isExcludedCheapAiModel(m.id)) modelSet.add(m.id);
+          }
+        }
+      } else {
+        lastErr = `HTTP ${res.status}`;
+      }
+    } catch (err) {
+      lastErr = err?.name === 'AbortError' ? '连接超时' : err?.message || String(err);
+    }
+  }
+  const fetchedModels = [...modelSet].sort();
+  if (!fetchedModels.length && lastErr) {
+    return { ok: false, error: lastErr, fetchedModels: [], fetchedImageModels: [] };
+  }
+  const fetchedImageModels = fetchedModels.filter((m) => isImageModelId(m));
+  const settings = readCheapAiSettings();
+  return {
+    ok: true,
+    fetchedModels,
+    fetchedImageModels,
+    selectedModels: settings.selectedModels,
+    availableModels: getMergedCheapAiModels(),
+    availableImageModels: getMergedCheapAiImageModels(fetchedImageModels),
+  };
+}
+
+function readProfiles() {
+  const env = readCheapAiEnv();
+  const settings = readCheapAiSettings();
+  const fallback = {
+    activeProfileId: 'default',
+    profiles: [
+      {
+        id: 'default',
+        name: '默认配置',
+        baseUrl: env.baseUrl,
+        apiFormat: env.apiFormat,
+        apiKey: env.apiKey,
+        extraKeys: env.extraKeys,
+        customModels: env.customModels,
+        preferredModel: settings.preferredModel,
+        preferredImageModel: settings.preferredImageModel,
+        selectedModels: settings.selectedModels,
+      },
+    ],
+  };
+  try {
+    if (!existsSync(CHEAPAI_PROFILES_PATH)) {
+      mkdirSync(dirname(CHEAPAI_PROFILES_PATH), { recursive: true });
+      writeFileSync(CHEAPAI_PROFILES_PATH, JSON.stringify(fallback, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
+      return fallback;
+    }
+    const raw = JSON.parse(readFileSync(CHEAPAI_PROFILES_PATH, 'utf8'));
+    const list = Array.isArray(raw.profiles) && raw.profiles.length ? raw.profiles : fallback.profiles;
+    const activeProfileId = list.some((p) => p.id === raw.activeProfileId) ? raw.activeProfileId : list[0].id;
+    return { activeProfileId, profiles: list };
+  } catch {
+    return fallback;
+  }
+}
+
+function sanitizeEnvValue(v) {
+  return String(v || '').replace(/[\r\n\0]+/g, '').trim();
+}
+
+function writeSecureAtomic(filePath, content, mode = 0o600) {
+  mkdirSync(dirname(filePath), { recursive: true });
+  const tmp = `${filePath}.tmp.${process.pid}.${Date.now()}`;
+  writeFileSync(tmp, content, { encoding: 'utf8', mode });
+  renameSync(tmp, filePath);
+}
+
+function writeProfiles(data) {
+  writeSecureAtomic(CHEAPAI_PROFILES_PATH, JSON.stringify(data, null, 2) + '\n', 0o600);
+}
+
+function publicProfilesPayload() {
+  const store = readProfiles();
+  return {
+    activeProfileId: store.activeProfileId,
+    profiles: store.profiles.map((p) => ({
+      id: p.id,
+      name: p.name || p.id,
+      baseUrl: p.baseUrl || '',
+      apiFormat: p.apiFormat === 'anthropic' ? 'anthropic' : 'openai',
+      hasApiKey: Boolean(p.apiKey),
+      apiKeyMasked: maskKey(p.apiKey || ''),
+      customModels: Array.isArray(p.customModels) ? p.customModels : [],
+    })),
+  };
+}
+
+function applyProfileToRuntime(profile) {
+  const baseUrl = sanitizeEnvValue(profile.baseUrl || 'https://cheapai.info/v1').replace(/\/+$/, '');
+  const apiFormat = profile.apiFormat === 'anthropic' ? 'anthropic' : 'openai';
+  const apiKey = sanitizeEnvValue(profile.apiKey || '');
+  const customModels = Array.isArray(profile.customModels) ? profile.customModels.map(sanitizeEnvValue).filter(Boolean) : [];
+  const extraKeys = Array.isArray(profile.extraKeys) ? profile.extraKeys.map(sanitizeEnvValue) : [];
+
+  const lines = [
+    `CHEAPAI_BASE_URL=${baseUrl}`,
+    `CHEAPAI_API_FORMAT=${apiFormat}`,
+    `CHEAPAI_API_KEY=${apiKey}`,
+    ...(customModels.length ? [`CHEAPAI_CUSTOM_MODELS=${customModels.join(',')}`] : []),
+    ...(extraKeys[0] ? [`CHEAPAI_CN_API_KEY=${extraKeys[0]}`] : []),
+    ...(extraKeys[1] ? [`CHEAPAI_IMAGE_API_KEY=${extraKeys[1]}`] : []),
+  ];
+  writeSecureAtomic(CHEAPAI_ENV_PATH, lines.join('\n') + '\n', 0o600);
+
+  for (const file of ['opencode.json', 'opencode.agy.json']) {
+    const p = join(homedir(), '.config', 'opencode', file);
+    if (!existsSync(p)) continue;
+    try {
+      const cfg = JSON.parse(readFileSync(p, 'utf8'));
+      cfg.provider = cfg.provider || {};
+      cfg.provider.cheapai = cfg.provider.cheapai || { npm: '@ai-sdk/openai-compatible', name: 'ThirdParty API', options: {}, models: {} };
+      cfg.provider.cheapai.npm = apiFormat === 'anthropic' ? '@ai-sdk/anthropic' : '@ai-sdk/openai-compatible';
+      cfg.provider.cheapai.options = { ...(cfg.provider.cheapai.options || {}), baseURL: baseUrl };
+      if (apiKey) cfg.provider.cheapai.options.apiKey = apiKey;
+      if (customModels.length) {
+        cfg.provider.cheapai.models = cfg.provider.cheapai.models || {};
+        for (const m of customModels) {
+          if (!isExcludedCheapAiModel(m) && !cfg.provider.cheapai.models[m]) {
+            cfg.provider.cheapai.models[m] = { name: `${m} (Custom)` };
+          }
+        }
+      }
+      writeSecureAtomic(p, JSON.stringify(cfg, null, 2) + '\n', 0o600);
+    } catch {}
+  }
+
+  saveCheapAiSettings({
+    preferredModel: profile.preferredModel || 'auto',
+    preferredImageModel: profile.preferredImageModel || 'auto',
+    selectedModels: Array.isArray(profile.selectedModels) ? profile.selectedModels : [],
+  });
+}
+
+async function fetchJsonWithTimeout(url, headers, options = {}, timeoutMs = 8000) {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), timeoutMs);
+  const t0 = Date.now();
+  try {
+    const res = await fetch(url, { ...options, headers, signal: ac.signal });
+    const ms = Date.now() - t0;
+    const text = await res.text();
+    let json = null;
+    try { json = JSON.parse(text); } catch {}
+    return { ok: res.ok, status: res.status, ms, json, text };
+  } catch (err) {
+    return { ok: false, status: 0, ms: Date.now() - t0, error: err?.name === 'AbortError' ? '连接超时' : err?.message || String(err) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchCheapAiBalance() {
+  const env = readCheapAiEnv();
+  const key = env.apiKey || env.extraKeys[0] || '';
+  if (!key) return { ok: true, supported: false, message: '未配置 API Key' };
+  const base = env.baseUrl.replace(/\/+$/, '');
+  const origin = base.replace(/\/v1$/i, '');
+  const headers = { Authorization: `Bearer ${key}` };
+
+  // 1. OpenRouter /auth/key
+  if (/openrouter\.ai/i.test(base)) {
+    const r = await fetchJsonWithTimeout(`${base}/auth/key`, headers);
+    if (r.ok && r.json?.data) {
+      const d = r.json.data;
+      const limit = typeof d.limit === 'number' ? d.limit : null;
+      const usage = typeof d.usage === 'number' ? d.usage : 0;
+      const rem = typeof d.limit_remaining === 'number' ? d.limit_remaining : (limit !== null ? Math.max(0, limit - usage) : null);
+      return {
+        ok: true,
+        supported: true,
+        totalUsd: limit,
+        usedUsd: usage,
+        remainingUsd: rem,
+        label: rem !== null ? `余 $${rem.toFixed(2)}` : `已用 $${usage.toFixed(2)}`,
+      };
+    }
+  }
+
+  // 2. OpenAI / One-API / New-API billing subscription + usage
+  const subUrls = [`${origin}/v1/dashboard/billing/subscription`, `${base}/dashboard/billing/subscription`];
+  for (const subUrl of [...new Set(subUrls)]) {
+    const sub = await fetchJsonWithTimeout(subUrl, headers);
+    if (sub.ok && sub.json && (typeof sub.json.hard_limit_usd === 'number' || typeof sub.json.system_hard_limit_usd === 'number')) {
+      const total = typeof sub.json.hard_limit_usd === 'number' ? sub.json.hard_limit_usd : sub.json.system_hard_limit_usd;
+      const now = new Date();
+      const end = now.toISOString().slice(0, 10);
+      const start = new Date(now.getTime() - 90 * 86400 * 1000).toISOString().slice(0, 10);
+      const usageUrl = subUrl.replace('/subscription', `/usage?start_date=${start}&end_date=${end}`);
+      const usg = await fetchJsonWithTimeout(usageUrl, headers);
+      const used = usg.ok && typeof usg.json?.total_usage === 'number' ? usg.json.total_usage / 100 : null;
+      const rem = used !== null ? Math.max(0, total - used) : null;
+      return {
+        ok: true,
+        supported: true,
+        totalUsd: total,
+        usedUsd: used,
+        remainingUsd: rem,
+        label: rem !== null ? `余 $${rem.toFixed(2)} / $${total.toFixed(2)}` : `总额 $${total.toFixed(2)}`,
+      };
+    }
+  }
+
+  return { ok: true, supported: false, message: '该中转站未开放余额查询接口' };
+}
+
+async function saveAndTestCheapAiConfig(payload = {}) {
+  const prevEnv = readCheapAiEnv();
+  const store = readProfiles();
+  const targetId = typeof payload.profileId === 'string' && payload.profileId.trim() ? payload.profileId.trim() : store.activeProfileId;
+  const existingIdx = store.profiles.findIndex((p) => p.id === targetId);
+  const prevProfile = existingIdx >= 0 ? store.profiles[existingIdx] : null;
+
+  const baseUrlRaw = typeof payload.baseUrl === 'string' && payload.baseUrl.trim() ? payload.baseUrl.trim() : (prevProfile?.baseUrl || prevEnv.baseUrl);
+  const baseUrl = sanitizeEnvValue(baseUrlRaw).replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(baseUrl)) {
+    throw new Error('Base URL 必须以 http:// 或 https:// 开头');
+  }
+  const apiFormat = payload.apiFormat === 'anthropic' ? 'anthropic' : (payload.apiFormat === 'openai' ? 'openai' : (prevProfile?.apiFormat || prevEnv.apiFormat));
+  const newKey = sanitizeEnvValue(typeof payload.apiKey === 'string' && payload.apiKey.trim() ? payload.apiKey : (prevProfile?.apiKey || prevEnv.apiKey));
+  const customModels = typeof payload.customModels === 'string'
+    ? payload.customModels.split(',').map((s) => sanitizeEnvValue(s)).filter(Boolean)
+    : (prevProfile?.customModels || prevEnv.customModels);
+
+  const profileName = typeof payload.profileName === 'string' && payload.profileName.trim()
+    ? payload.profileName.trim()
+    : (prevProfile?.name || '默认配置');
+
+  const updatedProfile = {
+    ...(prevProfile || { id: targetId, preferredModel: 'auto', preferredImageModel: 'auto', selectedModels: [], extraKeys: prevEnv.extraKeys }),
+    id: targetId,
+    name: profileName,
+    baseUrl,
+    apiFormat,
+    apiKey: newKey,
+    customModels,
+  };
+  if (existingIdx >= 0) store.profiles[existingIdx] = updatedProfile;
+  else store.profiles.push(updatedProfile);
+  store.activeProfileId = updatedProfile.id;
+  writeProfiles(store);
+  applyProfileToRuntime(updatedProfile);
+
+  // Test 1: GET /models
+  let connected = false;
+  let liveModels = [];
+  let testError = '';
+  let modelsLatencyMs = null;
+  let chatOk = null;
+  let chatLatencyMs = null;
+  let chatModelUsed = '';
+  let chatError = '';
+
+  if (newKey) {
+    const headers = apiFormat === 'anthropic'
+      ? { 'x-api-key': newKey, 'anthropic-version': '2023-06-01' }
+      : { Authorization: `Bearer ${newKey}` };
+    const r = await fetchJsonWithTimeout(`${baseUrl}/models`, headers, {}, 10000);
+    modelsLatencyMs = r.ms;
+    if (r.ok) {
+      liveModels = Array.isArray(r.json?.data) ? r.json.data.map((m) => m.id).filter((m) => !isExcludedCheapAiModel(m)).sort() : [];
+      connected = true;
+    } else {
+      testError = r.error || `HTTP ${r.status}`;
+    }
+
+    // Test 2: Lightweight chat completion ping
+    const settings = readCheapAiSettings();
+    const textCandidates = [...liveModels, ...customModels].filter((m) => !isImageModelId(m) && !isExcludedCheapAiModel(m));
+    const pingModel = settings.preferredModel && settings.preferredModel !== 'auto'
+      ? settings.preferredModel
+      : (textCandidates[0] || '');
+    if (pingModel) {
+      chatModelUsed = pingModel;
+      if (apiFormat === 'anthropic') {
+        const cr = await fetchJsonWithTimeout(`${baseUrl}/messages`, {
+          'x-api-key': newKey,
+          'anthropic-version': '2023-06-01',
+          'Content-Type': 'application/json',
+        }, {
+          method: 'POST',
+          body: JSON.stringify({ model: pingModel, max_tokens: 32, messages: [{ role: 'user', content: 'Reply OK' }] }),
+        }, 12000);
+        chatLatencyMs = cr.ms;
+        chatOk = cr.ok;
+        if (!cr.ok) chatError = cr.error || cr.json?.error?.message || `HTTP ${cr.status}`;
+      } else {
+        const cr = await fetchJsonWithTimeout(`${baseUrl}/chat/completions`, {
+          Authorization: `Bearer ${newKey}`,
+          'Content-Type': 'application/json',
+        }, {
+          method: 'POST',
+          body: JSON.stringify({ model: pingModel, max_tokens: 32, messages: [{ role: 'user', content: 'Reply OK' }] }),
+        }, 12000);
+        chatLatencyMs = cr.ms;
+        chatOk = cr.ok;
+        if (!cr.ok) chatError = cr.error || cr.json?.error?.message || `HTTP ${cr.status}`;
+      }
+    }
+  } else {
+    testError = '未填写 API Key';
+  }
+
+  return {
+    ok: true,
+    connected,
+    liveCount: liveModels.length,
+    liveModels,
+    modelsLatencyMs,
+    chatOk,
+    chatLatencyMs,
+    chatModelUsed,
+    chatError,
+    testError,
+    availableModels: [...new Set([...getMergedCheapAiModels(), ...liveModels.filter((m) => !isImageModelId(m))])],
+    availableImageModels: getMergedCheapAiImageModels(liveModels.filter((m) => isImageModelId(m))),
+    ...publicProfilesPayload(),
+    apiConfig: {
+      baseUrl,
+      apiFormat,
+      hasApiKey: Boolean(newKey),
+      apiKeyMasked: maskKey(newKey),
+      customModels,
+    },
+  };
+}
+
+async function testCheapAiImageChain() {
+  const env = readCheapAiEnv();
+  const settings = readCheapAiSettings();
+  const key = env.extraKeys[1] || env.apiKey || env.extraKeys[0] || '';
+  if (!key) return { ok: false, error: '未配置 API Key' };
+  const availImgs = getMergedCheapAiImageModels();
+  const model = settings.preferredImageModel && settings.preferredImageModel !== 'auto'
+    ? settings.preferredImageModel
+    : (availImgs[0] || 'gpt-image-2.6-flare');
+  const r = await fetchJsonWithTimeout(`${env.baseUrl}/images/generations`, {
+    Authorization: `Bearer ${key}`,
+    'Content-Type': 'application/json',
+  }, {
+    method: 'POST',
+    body: JSON.stringify({ model, prompt: 'a simple white circle on black background', n: 1, size: '1024x1024' }),
+  }, 30000);
+  const hasImage = Boolean(r.ok && Array.isArray(r.json?.data) && (r.json.data[0]?.url || r.json.data[0]?.b64_json));
+  return {
+    ok: hasImage,
+    model,
+    latencyMs: r.ms,
+    status: r.status,
+    error: hasImage ? '' : (r.error || r.json?.error?.message || `HTTP ${r.status || 'ERR'}`),
+  };
+}
+
+function buildCheapAiStateResponse() {
+  const env = readCheapAiEnv();
+  return {
+    ok: true,
+    ...readCheapAiSettings(),
+    ...publicProfilesPayload(),
+    availableModels: getMergedCheapAiModels(),
+    availableImageModels: getMergedCheapAiImageModels(),
+    apiConfig: {
+      baseUrl: env.baseUrl,
+      apiFormat: env.apiFormat,
+      hasApiKey: Boolean(env.apiKey),
+      apiKeyMasked: maskKey(env.apiKey),
+      customModels: env.customModels,
+    },
+  };
+}
+
+app.api('/api/cheapai', () => buildCheapAiStateResponse(), 'GET');
+app.api('/api/cheapai', (data) => {
+  const saved = saveCheapAiSettings(data || {});
+  const store = readProfiles();
+  const idx = store.profiles.findIndex((p) => p.id === store.activeProfileId);
+  if (idx >= 0) {
+    store.profiles[idx].preferredModel = saved.preferredModel;
+    store.profiles[idx].preferredImageModel = saved.preferredImageModel;
+    store.profiles[idx].selectedModels = saved.selectedModels;
+    writeProfiles(store);
+  }
+  return buildCheapAiStateResponse();
+}, 'POST');
+app.api('/api/cheapai/config', (data) => saveAndTestCheapAiConfig(data || {}), 'POST');
+app.api('/api/cheapai/models/fetch', () => fetchLiveCheapAiModels(), 'POST');
+app.api('/api/cheapai/balance', () => fetchCheapAiBalance(), 'POST');
+app.api('/api/cheapai/test-image', () => testCheapAiImageChain(), 'POST');
+app.api('/api/cheapai/profiles/switch', (data) => {
+  const id = String(data?.id || '').trim();
+  const store = readProfiles();
+  const found = store.profiles.find((p) => p.id === id);
+  if (!found) return { ok: false, error: '未找到该配置方案' };
+  store.activeProfileId = found.id;
+  writeProfiles(store);
+  applyProfileToRuntime(found);
+  return buildCheapAiStateResponse();
+}, 'POST');
+app.api('/api/cheapai/profiles/save', async (data) => {
+  const name = String(data?.name || '').trim() || '新配置方案';
+  const id = `p_${Date.now().toString(36)}`;
+  return saveAndTestCheapAiConfig({ ...(data || {}), profileId: id, profileName: name });
+}, 'POST');
+app.api('/api/cheapai/profiles/delete', (data) => {
+  const id = String(data?.id || '').trim();
+  const store = readProfiles();
+  if (store.profiles.length <= 1) return { ok: false, error: '至少保留一个配置方案' };
+  const nextProfiles = store.profiles.filter((p) => p.id !== id);
+  if (nextProfiles.length === store.profiles.length) return { ok: false, error: '未找到该配置方案' };
+  store.profiles = nextProfiles;
+  if (store.activeProfileId === id) {
+    store.activeProfileId = nextProfiles[0].id;
+    applyProfileToRuntime(nextProfiles[0]);
+  }
+  writeProfiles(store);
+  return buildCheapAiStateResponse();
+}, 'POST');
 
 app.run();

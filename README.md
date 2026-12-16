@@ -124,13 +124,19 @@ opencode/
 │   └── opencode-worker/
 │       └── SKILL.md                   # Delegation workflow, model ladder & worktree parallelism
 ├── scripts/
-│   └── run-opencode.mjs               # 90s stall & rate-limit watchdog with auto-escalation
+│   └── run-opencode.mjs               # 150s stall & loop watchdog with auto-escalation
+├── cheapai/
+│   └── mcp-server.mjs                 # Zero-dependency MCP for third-party API review, batching & image gen
+├── mcp_config.json                    # Antigravity MCP registration for third-party API tools
+├── skills/
+│   ├── opencode-worker/SKILL.md       # Delegation workflow, model ladder & worktree parallelism
+│   └── cheapai-relay/SKILL.md         # Cross-model review, concurrent batching & image generation workflow
 └── sidecars/
     └── opencode_usage/
         ├── sidecar.json               # Side-pane UI registration
         ├── package.json               # ESM package config
-        ├── main.mjs                   # Backend APIs (/api/settings, /api/auth, /api/models, /api/live, /api/stats, /logo.png)
-        └── index.html                 # Apple Liquid Glass bilingual console UI
+        ├── main.mjs                   # Backend APIs (/api/settings, /api/cheapai*, /api/auth, /api/models, /api/live, /api/stats)
+        └── index.html                 # Apple Liquid Glass bilingual console UI (with Third-Party API & multi-profile drawer)
 ```
 
 ---

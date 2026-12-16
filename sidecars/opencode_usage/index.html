@@ -1251,6 +1251,113 @@
       </div>
     </section>
 
+    <!-- 1.5 Third-Party API Relay Controls (Unified inside OpenCode Panel) -->
+    <div class="section-header" style="gap:6px;flex-wrap:wrap;">
+      <span class="section-title">第三方 API (评审 / 批处理)</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span id="cheapaiBalanceBadge" class="tabular" style="font-size:10.5px;color:var(--label-2);"></span>
+        <button id="cheapaiBalanceBtn" class="pill-btn" style="padding:3px 8px;font-size:11px;">查余额</button>
+        <button id="cheapaiConfigBtn" class="pill-btn">配置第三方 API</button>
+      </div>
+    </div>
+    <section class="card">
+      <div id="cheapaiApiBox" class="cell" style="display:none;">
+        <div class="mini-label"><span>配置方案 / 预设切换</span></div>
+        <div style="display:flex;gap:6px;margin-bottom:8px;align-items:center;">
+          <select id="cheapaiProfileSelect" class="select-native" style="flex:1;min-width:0;"></select>
+          <button id="cheapaiSaveAsProfileBtn" class="pill-btn" style="flex-shrink:0;padding:5px 9px;font-size:11px;">另存新方案</button>
+          <button id="cheapaiDelProfileBtn" class="pill-btn" style="flex-shrink:0;padding:5px 9px;font-size:11px;">删除</button>
+        </div>
+        <div class="mini-label"><span>当前方案名称</span></div>
+        <input id="cheapaiProfileNameInput" type="text" placeholder="例如: 主力中转站 / 生图专用" style="width:100%;padding:6px 9px;border-radius:8px;border:1px solid var(--sep);background:var(--fill);color:var(--label-1);font-size:12px;margin-bottom:8px;" />
+        <div class="mini-label"><span>接口兼容格式 / 快捷预设</span></div>
+        <select id="cheapaiFormatSelect" class="select-native" style="margin-bottom:8px;">
+          <option value="openai">OpenAI 兼容 (/v1 · 通用中转站 / OpenAI / DeepSeek)</option>
+          <option value="openai-official">OpenAI 官方 (https://api.openai.com/v1)</option>
+          <option value="openrouter">OpenRouter (https://openrouter.ai/api/v1)</option>
+          <option value="anthropic">Anthropic 兼容 (/v1/messages · Claude 原生)</option>
+        </select>
+        <div class="mini-label"><span>接口地址 (Base URL)</span></div>
+        <input id="cheapaiBaseUrlInput" type="text" placeholder="https://api.openai.com/v1 或任意中转站 /v1 地址" style="width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--sep);background:var(--fill);color:var(--label-1);font-size:12px;margin-bottom:8px;" />
+        <div class="mini-label">
+          <span>API Key</span>
+          <span id="cheapaiKeyHint" class="tabular" style="font-size:10.5px;color:var(--label-2);"></span>
+        </div>
+        <input id="cheapaiKeyInput" type="password" placeholder="留空表示保持当前 Key 不变" style="width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--sep);background:var(--fill);color:var(--label-1);font-size:12px;margin-bottom:8px;" />
+        <div class="mini-label"><span>自定义模型名（可选，英文逗号分隔）</span></div>
+        <input id="cheapaiCustomModelsInput" type="text" placeholder="例如: gpt-4o, deepseek-chat, claude-sonnet-4-5" style="width:100%;padding:7px 9px;border-radius:8px;border:1px solid var(--sep);background:var(--fill);color:var(--label-1);font-size:12px;margin-bottom:10px;" />
+        <div class="row-between" style="gap:8px;flex-wrap:wrap;">
+          <span id="cheapaiApiStatus" class="cell-sub">保存后即时生效，无需重启</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="cheapaiFetchModelsBtn" class="pill-btn">拉取可用模型</button>
+            <button id="cheapaiTestImageBtn" class="pill-btn">测试生图</button>
+            <button id="cheapaiSaveApiBtn" class="pill-btn accent">保存并测试</button>
+          </div>
+        </div>
+        <div id="cheapaiFetchedWrap" style="display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--sep);">
+          <div class="row-between" style="margin-bottom:6px;gap:6px;flex-wrap:wrap;">
+            <span class="mini-label" style="margin:0;"><span>勾选要启用的模型（同步到下方首选列表）</span></span>
+            <div style="display:flex;gap:4px;">
+              <button id="cheapaiSelectAllBtn" class="pill-btn" style="padding:2px 7px;font-size:10.5px;">全选</button>
+              <button id="cheapaiSelectNoneBtn" class="pill-btn" style="padding:2px 7px;font-size:10.5px;">清空</button>
+            </div>
+          </div>
+          <input id="cheapaiModelFilterInput" type="text" placeholder="搜索模型名..." style="width:100%;padding:5px 8px;border-radius:6px;border:1px solid var(--sep);background:var(--fill);color:var(--label-1);font-size:11.5px;margin-bottom:6px;" />
+          <div id="cheapaiModelChecklist" style="max-height:170px;overflow-y:auto;display:grid;grid-template-columns:1fr;gap:4px;padding:4px 2px;"></div>
+        </div>
+      </div>
+
+      <div class="cell">
+        <div class="mini-label"><span>反重力调用模式</span></div>
+        <div id="cheapaiModeSeg" class="segmented" role="tablist">
+          <span class="seg-thumb"></span>
+          <button data-ca-mode="review_only" class="active">自动评审</button>
+          <button data-ca-mode="max_delegate">最大化外包</button>
+          <button data-ca-mode="off">仅手动</button>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="mini-label">
+          <span>首选模型</span>
+          <span class="tabular" style="font-size:10.5px;color:var(--label-2);">支持自动降级</span>
+        </div>
+        <select id="cheapaiModelSelect" class="select-native" aria-label="Third-Party Preferred Model">
+          <option value="auto">auto（按场景梯队自动选择）</option>
+        </select>
+        <div class="mini-label" style="margin-top:9px;">
+          <span>生图模型</span>
+          <span id="cheapaiImageHint" class="tabular" style="font-size:10.5px;color:var(--label-2);">自动识别</span>
+        </div>
+        <select id="cheapaiImageModelSelect" class="select-native" aria-label="Third-Party Image Model">
+          <option value="auto">auto（自动选择生图模型）</option>
+        </select>
+      </div>
+      <div class="cell">
+        <div class="row-between">
+          <div>
+            <div class="cell-title">OpenCode 独立开关</div>
+            <div class="cell-sub">允许 OpenCode 直接调第三方 API 评审/批处理</div>
+          </div>
+          <label class="switch" aria-label="OpenCode Third-Party API Toggle">
+            <input id="cheapaiOcToggle" type="checkbox" checked />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="row-between">
+          <div>
+            <div class="cell-title">允许自动生图</div>
+            <div class="cell-sub">建议保持关闭，仅在明确要求生成图片时调用</div>
+          </div>
+          <label class="switch" aria-label="Third-Party Auto Image Toggle">
+            <input id="cheapaiImgToggle" type="checkbox" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
     <!-- 2. Account & Plugin Version -->
     <div class="section-header">
       <span class="section-title" data-i18n="secAccount">账号与插件</span>
@@ -1890,6 +1997,7 @@
       syncSegThumb($('scopeSeg'));
       syncSegThumb($('strategySeg'));
       syncSegThumb($('rangeSeg'));
+      syncSegThumb($('cheapaiModeSeg'));
     }
 
     function applyLanguage() {
@@ -3068,7 +3176,342 @@
       }
     }
 
-    Promise.all([loadSettings(), initHostContext()]).then(() => {
+    async function loadCheapAi() {
+      try {
+        const res = await apiFetch('/api/cheapai');
+        if (res?.ok) renderCheapAi(res);
+      } catch {}
+    }
+
+    function renderCheapAi(data) {
+      const modeSeg = $('cheapaiModeSeg');
+      if (modeSeg) {
+        modeSeg.querySelectorAll('button[data-ca-mode]').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.caMode === data.mode);
+        });
+        syncSegThumb(modeSeg);
+      }
+      const sel = $('cheapaiModelSelect');
+      if (sel) {
+        const models = Array.isArray(data.availableModels) ? data.availableModels : [];
+        const current = data.preferredModel || 'auto';
+        const list = current !== 'auto' && !models.includes(current) ? [current, ...models] : models;
+        sel.innerHTML = `<option value="auto">auto（按场景梯队自动选择）</option>` +
+          list.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+        sel.value = current;
+      }
+      const imgSel = $('cheapaiImageModelSelect');
+      if (imgSel && Array.isArray(data.availableImageModels)) {
+        const imgModels = data.availableImageModels;
+        const curImg = data.preferredImageModel || 'auto';
+        const imgList = curImg !== 'auto' && !imgModels.includes(curImg) ? [curImg, ...imgModels] : imgModels;
+        imgSel.innerHTML = `<option value="auto">auto（自动选择生图模型）</option>` +
+          imgList.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+        imgSel.value = curImg;
+      }
+      const oc = $('cheapaiOcToggle');
+      if (oc) oc.checked = Boolean(data.allowOpenCodeMcp);
+      const img = $('cheapaiImgToggle');
+      if (img) img.checked = Boolean(data.allowAutoImage);
+      if (Array.isArray(data.profiles)) {
+        const profSel = $('cheapaiProfileSelect');
+        const profNameInput = $('cheapaiProfileNameInput');
+        if (profSel) {
+          profSel.innerHTML = data.profiles.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+          if (data.activeProfileId) profSel.value = data.activeProfileId;
+          const activeProf = data.profiles.find((p) => p.id === (data.activeProfileId || profSel.value));
+          if (profNameInput && !profNameInput.matches(':focus') && activeProf) {
+            profNameInput.value = activeProf.name || '';
+          }
+        }
+      }
+      if (data.apiConfig) {
+        const fmtSel = $('cheapaiFormatSelect');
+        if (fmtSel && !fmtSel.matches(':focus')) {
+          fmtSel.value = data.apiConfig.apiFormat === 'anthropic' ? 'anthropic' : 'openai';
+        }
+        const baseInput = $('cheapaiBaseUrlInput');
+        if (baseInput && !baseInput.matches(':focus')) baseInput.value = data.apiConfig.baseUrl || '';
+        const keyHint = $('cheapaiKeyHint');
+        if (keyHint) keyHint.textContent = data.apiConfig.hasApiKey ? `已配置 (${data.apiConfig.apiKeyMasked})` : '未配置';
+        const customInput = $('cheapaiCustomModelsInput');
+        if (customInput && !customInput.matches(':focus')) {
+          customInput.value = Array.isArray(data.apiConfig.customModels) ? data.apiConfig.customModels.join(', ') : '';
+        }
+      }
+      if (Array.isArray(data.selectedModels)) {
+        state.cheapaiSelected = data.selectedModels;
+      }
+      if (Array.isArray(data.liveModels) && data.liveModels.length) {
+        state.cheapaiFetched = data.liveModels;
+        renderCheapAiChecklist();
+      }
+    }
+
+    function renderCheapAiChecklist() {
+      const wrap = $('cheapaiFetchedWrap');
+      const listEl = $('cheapaiModelChecklist');
+      if (!wrap || !listEl) return;
+      const fetched = Array.isArray(state.cheapaiFetched) ? state.cheapaiFetched : [];
+      if (!fetched.length) {
+        wrap.style.display = 'none';
+        return;
+      }
+      wrap.style.display = 'block';
+      const q = ($('cheapaiModelFilterInput')?.value || '').trim().toLowerCase();
+      const selected = new Set(Array.isArray(state.cheapaiSelected) ? state.cheapaiSelected : []);
+      const filtered = q ? fetched.filter((m) => m.toLowerCase().includes(q)) : fetched;
+      listEl.innerHTML = filtered.map((m) => {
+        const isImg = /^(gpt-image|dall-e|imagen|flux|mj|midjourney|stable-diffusion|sdxl|sd3|ideogram|recraft|kolors|wanx|qwen-image|seedream|grok-.*image)/i.test(m) || /(^|[-_\/])(image|img|paint|draw)([-_]|$)/i.test(m);
+        return `
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:11.5px;padding:3px 6px;border-radius:6px;cursor:pointer;background:var(--fill);">
+          <span style="display:flex;align-items:center;gap:7px;min-width:0;">
+            <input type="checkbox" data-ca-pick="${esc(m)}" ${selected.has(m) ? 'checked' : ''} />
+            <span style="word-break:break-all;">${esc(m)}</span>
+          </span>
+          ${isImg ? '<span style="font-size:10px;padding:1px 5px;border-radius:4px;background:var(--blue-soft,rgba(56,139,253,0.16));color:var(--blue,#58a6ff);flex-shrink:0;">生图</span>' : ''}
+        </label>`;
+      }).join('') || '<div class="cell-sub">无匹配模型</div>';
+      listEl.querySelectorAll('input[data-ca-pick]').forEach((cb) => {
+        cb.addEventListener('change', () => {
+          const next = new Set(Array.isArray(state.cheapaiSelected) ? state.cheapaiSelected : []);
+          if (cb.checked) next.add(cb.dataset.caPick);
+          else next.delete(cb.dataset.caPick);
+          state.cheapaiSelected = [...next];
+          updateCheapAi({ selectedModels: state.cheapaiSelected }, `已选 ${state.cheapaiSelected.length} 个模型`);
+        });
+      });
+    }
+
+    async function fetchCheapAiModels(silent = false) {
+      const btn = $('cheapaiFetchModelsBtn');
+      const status = $('cheapaiApiStatus');
+      if (btn) btn.disabled = true;
+      if (!silent && status) status.textContent = '正在拉取可用模型...';
+      try {
+        const res = await apiFetch('/api/cheapai/models/fetch', { method: 'POST', body: '{}' });
+        if (!res?.ok) throw new Error(res?.error || '拉取失败');
+        state.cheapaiFetched = res.fetchedModels || [];
+        if (Array.isArray(res.selectedModels)) state.cheapaiSelected = res.selectedModels;
+        renderCheapAiChecklist();
+        if (Array.isArray(res.availableImageModels)) {
+          renderCheapAi({ availableModels: res.availableModels || [], availableImageModels: res.availableImageModels, preferredModel: $('cheapaiModelSelect')?.value || 'auto', preferredImageModel: $('cheapaiImageModelSelect')?.value || 'auto', mode: document.querySelector('#cheapaiModeSeg button.active')?.dataset?.caMode || 'review_only', allowOpenCodeMcp: Boolean($('cheapaiOcToggle')?.checked), allowAutoImage: Boolean($('cheapaiImgToggle')?.checked) });
+        }
+        const imgCount = Array.isArray(res.fetchedImageModels) ? res.fetchedImageModels.length : 0;
+        if (status) status.textContent = `拉取到 ${state.cheapaiFetched.length} 个模型（识别生图 ${imgCount} 个）`;
+        if (!silent) showToast(`已拉取 ${state.cheapaiFetched.length} 个模型（生图 ${imgCount} 个）`);
+      } catch (err) {
+        if (!silent && status) status.textContent = `拉取失败: ${err?.message || err}`;
+        if (!silent) showToast(t().toastFail(err?.message || '拉取失败'));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function updateCheapAi(patch, msg) {
+      try {
+        const res = await apiFetch('/api/cheapai', { method: 'POST', body: JSON.stringify(patch) });
+        if (!res?.ok) throw new Error(res?.error || '后端未重载');
+        renderCheapAi(res);
+        if (msg) showToast(msg);
+      } catch (err) {
+        showToast(t().toastFail(err?.message || '请先在插件页重开一次 OpenCode'));
+      }
+    }
+
+    $('cheapaiConfigBtn')?.addEventListener('click', () => {
+      const box = $('cheapaiApiBox');
+      if (!box) return;
+      const open = box.style.display === 'none';
+      box.style.display = open ? 'block' : 'none';
+      $('cheapaiConfigBtn').textContent = open ? '收起配置' : '配置第三方 API';
+      if (open && (!state.cheapaiFetched || !state.cheapaiFetched.length)) {
+        fetchCheapAiModels(true);
+      }
+    });
+
+    $('cheapaiFetchModelsBtn')?.addEventListener('click', () => fetchCheapAiModels(false));
+    $('cheapaiModelFilterInput')?.addEventListener('input', () => renderCheapAiChecklist());
+    $('cheapaiSelectAllBtn')?.addEventListener('click', () => {
+      const fetched = Array.isArray(state.cheapaiFetched) ? state.cheapaiFetched : [];
+      state.cheapaiSelected = [...fetched];
+      renderCheapAiChecklist();
+      updateCheapAi({ selectedModels: state.cheapaiSelected }, `已全选 ${state.cheapaiSelected.length} 个模型`);
+    });
+    $('cheapaiSelectNoneBtn')?.addEventListener('click', () => {
+      state.cheapaiSelected = [];
+      renderCheapAiChecklist();
+      updateCheapAi({ selectedModels: [] }, '已清空（恢复默认模型列表）');
+    });
+
+    $('cheapaiFormatSelect')?.addEventListener('change', (e) => {
+      const v = e.target.value;
+      const baseInput = $('cheapaiBaseUrlInput');
+      if (!baseInput) return;
+      if (v === 'openai-official') baseInput.value = 'https://api.openai.com/v1';
+      else if (v === 'openrouter') baseInput.value = 'https://openrouter.ai/api/v1';
+      else if (v === 'anthropic' && (!baseInput.value || baseInput.value.includes('openai.com') || baseInput.value.includes('openrouter.ai'))) {
+        baseInput.value = 'https://api.anthropic.com/v1';
+      }
+    });
+
+    $('cheapaiSaveApiBtn')?.addEventListener('click', async () => {
+      const btn = $('cheapaiSaveApiBtn');
+      const status = $('cheapaiApiStatus');
+      if (btn) btn.disabled = true;
+      if (status) status.textContent = '正在保存并测试连接与对话链路...';
+      try {
+        const rawFmt = $('cheapaiFormatSelect')?.value || 'openai';
+        const apiFormat = rawFmt === 'anthropic' ? 'anthropic' : 'openai';
+        const res = await apiFetch('/api/cheapai/config', {
+          method: 'POST',
+          body: JSON.stringify({
+            profileId: $('cheapaiProfileSelect')?.value || '',
+            profileName: $('cheapaiProfileNameInput')?.value || '',
+            apiFormat,
+            baseUrl: $('cheapaiBaseUrlInput')?.value || '',
+            apiKey: $('cheapaiKeyInput')?.value || '',
+            customModels: $('cheapaiCustomModelsInput')?.value || '',
+          }),
+        });
+        if (!res?.ok) throw new Error(res?.error || '保存失败');
+        if ($('cheapaiKeyInput')) $('cheapaiKeyInput').value = '';
+        renderCheapAi(res);
+        if (res.connected) {
+          const mTime = typeof res.modelsLatencyMs === 'number' ? `${res.modelsLatencyMs}ms` : '';
+          const chatPart = res.chatOk === true
+            ? ` · 对话 ${res.chatModelUsed} (${res.chatLatencyMs}ms)`
+            : (res.chatOk === false ? ` · 对话失败(${res.chatModelUsed}): ${res.chatError}` : '');
+          if (status) status.textContent = `模型列表 OK (${res.liveCount}个 ${mTime})${chatPart}`;
+          showToast(res.chatOk === false ? `模型已通，但对话测试失败: ${res.chatError}` : `连接成功（${res.liveCount} 个模型${chatPart}）`);
+        } else {
+          if (status) status.textContent = `已保存（测试未通过: ${res.testError || '未知错误'}）`;
+          showToast(`已保存，但测试失败: ${res.testError || '未知错误'}`);
+        }
+      } catch (err) {
+        if (status) status.textContent = `失败: ${err?.message || err}`;
+        showToast(t().toastFail(err?.message || '保存失败'));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    $('cheapaiTestImageBtn')?.addEventListener('click', async () => {
+      const btn = $('cheapaiTestImageBtn');
+      const status = $('cheapaiApiStatus');
+      if (btn) btn.disabled = true;
+      if (status) status.textContent = '正在测试生图链路（将生成 1 张测试图）...';
+      try {
+        const res = await apiFetch('/api/cheapai/test-image', { method: 'POST', body: '{}' });
+        if (res?.ok) {
+          if (status) status.textContent = `生图链路 OK · ${res.model} (${res.latencyMs}ms)`;
+          showToast(`生图测试成功: ${res.model} (${res.latencyMs}ms)`);
+        } else {
+          if (status) status.textContent = `生图失败(${res?.model || 'auto'}): ${res?.error || '未知错误'}`;
+          showToast(`生图测试失败: ${res?.error || '未知错误'}`);
+        }
+      } catch (err) {
+        if (status) status.textContent = `生图失败: ${err?.message || err}`;
+        showToast(t().toastFail(err?.message || '生图测试失败'));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    $('cheapaiBalanceBtn')?.addEventListener('click', async () => {
+      const btn = $('cheapaiBalanceBtn');
+      const badge = $('cheapaiBalanceBadge');
+      if (btn) btn.disabled = true;
+      if (badge) badge.textContent = '查询中...';
+      try {
+        const res = await apiFetch('/api/cheapai/balance', { method: 'POST', body: '{}' });
+        if (res?.supported && res?.label) {
+          if (badge) badge.textContent = res.label;
+          showToast(`余额查询: ${res.label}`);
+        } else {
+          if (badge) badge.textContent = '不支持余额查询';
+          showToast(res?.message || '该中转站未开放余额查询接口');
+        }
+      } catch (err) {
+        if (badge) badge.textContent = '';
+        showToast(t().toastFail(err?.message || '查询失败'));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    $('cheapaiProfileSelect')?.addEventListener('change', async (e) => {
+      const id = e.target.value;
+      try {
+        const res = await apiFetch('/api/cheapai/profiles/switch', { method: 'POST', body: JSON.stringify({ id }) });
+        if (!res?.ok) throw new Error(res?.error || '切换失败');
+        state.cheapaiFetched = [];
+        renderCheapAi(res);
+        renderCheapAiChecklist();
+        if ($('cheapaiApiBox')?.style.display !== 'none') {
+          fetchCheapAiModels(true);
+        }
+        showToast('已切换配置方案');
+      } catch (err) {
+        showToast(t().toastFail(err?.message || '切换失败'));
+      }
+    });
+
+    $('cheapaiSaveAsProfileBtn')?.addEventListener('click', async () => {
+      const name = ($('cheapaiProfileNameInput')?.value || '').trim() || `方案 ${new Date().toLocaleTimeString('zh-CN', { hour12: false })}`;
+      const rawFmt = $('cheapaiFormatSelect')?.value || 'openai';
+      const apiFormat = rawFmt === 'anthropic' ? 'anthropic' : 'openai';
+      try {
+        const res = await apiFetch('/api/cheapai/profiles/save', {
+          method: 'POST',
+          body: JSON.stringify({
+            name,
+            apiFormat,
+            baseUrl: $('cheapaiBaseUrlInput')?.value || '',
+            apiKey: $('cheapaiKeyInput')?.value || '',
+            customModels: $('cheapaiCustomModelsInput')?.value || '',
+          }),
+        });
+        if (!res?.ok) throw new Error(res?.error || '另存失败');
+        if ($('cheapaiKeyInput')) $('cheapaiKeyInput').value = '';
+        renderCheapAi(res);
+        showToast(`已保存新方案: ${name}`);
+      } catch (err) {
+        showToast(t().toastFail(err?.message || '另存失败'));
+      }
+    });
+
+    $('cheapaiDelProfileBtn')?.addEventListener('click', async () => {
+      const id = $('cheapaiProfileSelect')?.value || '';
+      if (!id) return;
+      try {
+        const res = await apiFetch('/api/cheapai/profiles/delete', { method: 'POST', body: JSON.stringify({ id }) });
+        if (!res?.ok) throw new Error(res?.error || '删除失败');
+        state.cheapaiFetched = [];
+        renderCheapAi(res);
+        showToast('已删除配置方案');
+      } catch (err) {
+        showToast(t().toastFail(err?.message || '删除失败'));
+      }
+    });
+
+    $('cheapaiModeSeg')?.querySelectorAll('button[data-ca-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => updateCheapAi({ mode: btn.dataset.caMode }, `调用模式: ${btn.textContent}`));
+    });
+    $('cheapaiModelSelect')?.addEventListener('change', (e) => {
+      updateCheapAi({ preferredModel: e.target.value }, `首选模型: ${e.target.value}`);
+    });
+    $('cheapaiImageModelSelect')?.addEventListener('change', (e) => {
+      updateCheapAi({ preferredImageModel: e.target.value }, `生图模型: ${e.target.value}`);
+    });
+    $('cheapaiOcToggle')?.addEventListener('change', (e) => {
+      updateCheapAi({ allowOpenCodeMcp: e.target.checked }, e.target.checked ? '已开启 OpenCode 调第三方 API' : '已关闭 OpenCode 调第三方 API');
+    });
+    $('cheapaiImgToggle')?.addEventListener('change', (e) => {
+      updateCheapAi({ allowAutoImage: e.target.checked }, e.target.checked ? '已开启自动生图' : '已关闭自动生图');
+    });
+
+    Promise.all([loadSettings(), loadCheapAi(), initHostContext()]).then(() => {
       Promise.all([loadAuth(), loadVersion(false), loadModels(false), loadLive(), loadStats(false)]).then(() => {
         startLiveLoop();
         requestAnimationFrame(syncAllThumbs);

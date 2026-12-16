@@ -1,9 +1,9 @@
 {
   "name": "opencode",
   "displayName": "OpenCode",
-  "version": "1.7.3",
+  "version": "1.8.0",
   "logo": "assets/logo.png",
-  "description": "Control local OpenCode auto-delegation, monitor live OpenCode sessions, and inspect usage statistics in Antigravity.",
+  "description": "Control local OpenCode auto-delegation, monitor live OpenCode sessions, inspect usage statistics, and run third-party API reviews, concurrent batching, and image generation.",
   "suggestedPrompts": [
     "查看当前 OpenCode 用量统计",
     "用 OpenCode 免费模型帮我分析当前项目结构",
