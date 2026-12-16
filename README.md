@@ -1,6 +1,7 @@
 # OpenCode+ (OpenCode Universal)
 
 [![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/mz-draft/opencode-for-antigravity)
+[![Organization](https://img.shields.io/badge/org-mozhulabs-0ea5e9)](https://mz-draft.github.io/)
 [![Version](https://img.shields.io/badge/version-v1.9.0-blue)](https://github.com/mz-draft/opencode-for-antigravity/blob/main/plugin.json)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](https://github.com/mz-draft/opencode-for-antigravity)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/mz-draft/opencode-for-antigravity/blob/main/LICENSE)
