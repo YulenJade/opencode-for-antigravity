@@ -1,9 +1,27 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { homedir, platform } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Response, SidecarApp } from 'sidecar_sdk';
+
+const IS_WEB_MODE = process.argv.includes('--web');
+let Response;
+let SidecarApp;
+if (!IS_WEB_MODE) {
+  const sdk = await import('sidecar_sdk');
+  Response = sdk.Response;
+  SidecarApp = sdk.SidecarApp;
+} else {
+  Response = class WebResponse {
+    constructor(body, init = {}) {
+      this.body = body;
+      this.status = init.status || 200;
+      this.contentType = init.contentType || 'text/plain; charset=utf-8';
+      this.headers = init.headers || {};
+    }
+  };
+}
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(__dirname, '..', '..');
@@ -139,18 +157,57 @@ function defaultState() {
   };
 }
 
+const BACKENDS = ['auto', 'opencode', 'claude', 'codex', 'api'];
+
+function detectCliBackends() {
+  const home = homedir();
+  const isWin = platform() === 'win32';
+  const ext = isWin ? '.exe' : '';
+  const localAppData = process.env.LOCALAPPDATA || join(home, 'AppData', 'Local');
+  const findBin = (name) => {
+    const cands = isWin
+      ? [
+          join(home, `.${name}`, 'bin', `${name}${ext}`),
+          join(localAppData, 'Programs', name, `${name}${ext}`),
+          join(home, 'scoop', 'shims', `${name}${ext}`),
+          join(home, 'AppData', 'Roaming', 'npm', `${name}.cmd`),
+        ]
+      : [
+          `/opt/homebrew/bin/${name}`,
+          `/usr/local/bin/${name}`,
+          join(home, `.${name}`, 'bin', name),
+          join(home, '.local', 'bin', name),
+          join(home, '.npm-global', 'bin', name),
+        ];
+    for (const p of cands) {
+      if (existsSync(p)) return p;
+    }
+    return '';
+  };
+  const env = typeof readCheapAiEnv === 'function' ? readCheapAiEnv() : { apiKey: '', extraKeys: [] };
+  return {
+    opencode: Boolean(findBin('opencode')),
+    claude: Boolean(findBin('claude')),
+    codex: Boolean(findBin('codex')),
+    api: Boolean(env.apiKey || env.extraKeys?.length),
+  };
+}
+
 function readState() {
   try {
     if (existsSync(STATE_PATH)) {
       const parsed = JSON.parse(readFileSync(STATE_PATH, 'utf-8'));
       const scope = SCOPES[parsed?.scope] ? parsed.scope : 'standard';
       const strategy = STRATEGIES[parsed?.strategy] ? parsed.strategy : 'deepseek-free';
+      const backend = BACKENDS.includes(parsed?.backend) ? parsed.backend : 'auto';
       const lang = parsed?.lang === 'en' ? 'en' : 'zh';
       const customModel = typeof parsed?.customModel === 'string' ? parsed.customModel.trim() : '';
       return {
         autoDelegate: typeof parsed?.autoDelegate === 'boolean' ? parsed.autoDelegate : true,
         scope,
         strategy,
+        backend,
+        relayInjectCli: Boolean(parsed?.relayInjectCli),
         customModel,
         lang,
         updatedAt: Number(parsed?.updatedAt) || Date.now(),
@@ -159,7 +216,7 @@ function readState() {
   } catch {
     // Fall back to default state on parse error.
   }
-  return defaultState();
+  return { ...defaultState(), backend: 'auto', relayInjectCli: false };
 }
 
 function syncLocalRule(state) {
@@ -175,6 +232,8 @@ function syncLocalRule(state) {
     ? `# OpenCode Side-Pane Local Override (Auto-Generated)
 
 AUTO_DELEGATE: ON
+EXECUTION_BACKEND: ${state.backend || 'auto'}
+RELAY_INJECT_CLI: ${state.relayInjectCli ? 'ON' : 'OFF'}
 DELEGATION_SCOPE: ${scopeCfg.id}
 PREFERRED_STRATEGY: ${strat.id}
 PRIMARY_MODEL: ${effectivePrimary}
@@ -188,6 +247,8 @@ The user has **enabled** automatic OpenCode delegation in the OpenCode side-pane
     : `# OpenCode Side-Pane Local Override (Auto-Generated)
 
 AUTO_DELEGATE: OFF
+EXECUTION_BACKEND: ${state.backend || 'auto'}
+RELAY_INJECT_CLI: ${state.relayInjectCli ? 'ON' : 'OFF'}
 DELEGATION_SCOPE: ${scopeCfg.id}
 PREFERRED_STRATEGY: ${strat.id}
 PRIMARY_MODEL: ${effectivePrimary}
@@ -210,6 +271,12 @@ function saveState(patch) {
       typeof patch?.strategy === 'string' && STRATEGIES[patch.strategy]
         ? patch.strategy
         : current.strategy,
+    backend:
+      typeof patch?.backend === 'string' && BACKENDS.includes(patch.backend)
+        ? patch.backend
+        : current.backend,
+    relayInjectCli:
+      typeof patch?.relayInjectCli === 'boolean' ? patch.relayInjectCli : Boolean(current.relayInjectCli),
     customModel:
       typeof patch?.customModel === 'string'
         ? patch.customModel.trim().slice(0, 120)
@@ -1034,7 +1101,66 @@ function stopHungOpenCodeSession(sessionTitle = '') {
   }
 }
 
-const app = new SidecarApp();
+function createWebApp(port) {
+  const pages = new Map();
+  const apis = new Map();
+  return {
+    page(p, fn) { pages.set(p, fn); },
+    api(p, fn, method = 'GET') { apis.set(`${String(method).toUpperCase()} ${p}`, fn); },
+    run() {
+      const srv = createServer(async (req, res) => {
+        const u = new URL(req.url || '/', `http://127.0.0.1:${port}`);
+        const method = (req.method || 'GET').toUpperCase();
+        if (method === 'GET' && pages.has(u.pathname)) {
+          try {
+            const out = await pages.get(u.pathname)();
+            if (out && typeof out === 'object' && 'body' in out) {
+              res.writeHead(out.status || 200, { 'Content-Type': out.contentType || 'text/html; charset=utf-8', ...(out.headers || {}) });
+              res.end(out.body);
+            } else {
+              res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+              res.end(String(out ?? ''));
+            }
+          } catch (e) {
+            res.writeHead(500);
+            res.end(e?.message || 'Error');
+          }
+          return;
+        }
+        const key = `${method} ${u.pathname}`;
+        if (apis.has(key)) {
+          try {
+            let data = {};
+            if (method === 'GET') {
+              u.searchParams.forEach((v, k) => { data[k] = v; });
+            } else {
+              const chunks = [];
+              for await (const ch of req) chunks.push(ch);
+              const raw = Buffer.concat(chunks).toString('utf8');
+              if (raw.trim()) { try { data = JSON.parse(raw); } catch {} }
+            }
+            const out = await apis.get(key)(data);
+            res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify(out));
+          } catch (e) {
+            res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+            res.end(JSON.stringify({ ok: false, error: e?.message || String(e) }));
+          }
+          return;
+        }
+        res.writeHead(404);
+        res.end('Not found');
+      });
+      srv.listen(port, '127.0.0.1', () => {
+        console.log(`Web Console running at http://127.0.0.1:${port}/`);
+      });
+    },
+  };
+}
+
+const portIdx = process.argv.indexOf('--port');
+const WEB_PORT = portIdx >= 0 && process.argv[portIdx + 1] ? Math.max(1024, parseInt(process.argv[portIdx + 1], 10) || 18765) : 18765;
+const app = IS_WEB_MODE ? createWebApp(WEB_PORT) : new SidecarApp();
 
 app.page('/', () => readFileSync(join(__dirname, 'index.html'), 'utf-8'));
 
@@ -1056,6 +1182,7 @@ app.api(
     return {
       ok: true,
       ...state,
+      detectedBackends: detectCliBackends(),
       strategies: Object.values(STRATEGIES),
     };
   },
@@ -1069,6 +1196,7 @@ app.api(
     return {
       ok: true,
       ...next,
+      detectedBackends: detectCliBackends(),
       synced: true,
       strategies: Object.values(STRATEGIES),
     };
@@ -1766,5 +1894,65 @@ app.api('/api/cheapai/profiles/delete', (data) => {
   writeProfiles(store);
   return buildCheapAiStateResponse();
 }, 'POST');
+
+function getExternalClientPaths() {
+  const home = homedir();
+  const isWin = platform() === 'win32';
+  const claudeDesktop = isWin
+    ? join(process.env.APPDATA || join(home, 'AppData', 'Roaming'), 'Claude', 'claude_desktop_config.json')
+    : join(home, 'Library', 'Application Support', 'Claude', 'claude_desktop_config.json');
+  return [
+    { id: 'claude-code', name: 'Claude Code CLI', path: join(home, '.claude.json') },
+    { id: 'claude-desktop', name: 'Claude Desktop', path: claudeDesktop },
+    { id: 'cursor', name: 'Cursor', path: join(home, '.cursor', 'mcp.json') },
+    { id: 'windsurf', name: 'Windsurf', path: join(home, '.codeium', 'windsurf', 'mcp_config.json') },
+  ];
+}
+
+function getExternalMcpStatus() {
+  return {
+    ok: true,
+    clients: getExternalClientPaths().map((c) => {
+      let synced = false;
+      const exists = existsSync(c.path);
+      if (exists) {
+        try {
+          const cfg = JSON.parse(readFileSync(c.path, 'utf8'));
+          synced = Boolean(cfg?.mcpServers?.cheapai);
+        } catch {}
+      }
+      return { id: c.id, name: c.name, path: c.path, exists, synced };
+    }),
+  };
+}
+
+function syncExternalMcpClients(targets = []) {
+  const list = getExternalClientPaths();
+  const wanted = Array.isArray(targets) && targets.length ? new Set(targets) : new Set(list.map((c) => c.id));
+  const serverEntry = {
+    command: process.execPath,
+    args: [join(PLUGIN_ROOT, 'cheapai', 'mcp-server.mjs')],
+  };
+  const results = [];
+  for (const c of list) {
+    if (!wanted.has(c.id)) continue;
+    try {
+      let cfg = {};
+      if (existsSync(c.path)) {
+        cfg = JSON.parse(readFileSync(c.path, 'utf8'));
+      }
+      cfg.mcpServers = cfg.mcpServers || {};
+      cfg.mcpServers.cheapai = serverEntry;
+      writeSecureAtomic(c.path, JSON.stringify(cfg, null, 2) + '\n', 0o600);
+      results.push({ id: c.id, name: c.name, ok: true });
+    } catch (err) {
+      results.push({ id: c.id, name: c.name, ok: false, error: err?.message || String(err) });
+    }
+  }
+  return { ok: true, results, ...getExternalMcpStatus() };
+}
+
+app.api('/api/clients/mcp-status', () => getExternalMcpStatus(), 'GET');
+app.api('/api/clients/mcp-sync', (data) => syncExternalMcpClients(data?.targets || []), 'POST');
 
 app.run();

@@ -1,7 +1,7 @@
-# OpenCode for Antigravity
+# OpenCode+ (OpenCode Universal)
 
 [![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/YulenJade/opencode-for-antigravity)
-[![Version](https://img.shields.io/badge/version-v1.7.3-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
+[![Version](https://img.shields.io/badge/version-v1.9.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
 [![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](https://github.com/YulenJade/opencode-for-antigravity)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/LICENSE)
 [![OpenCode CLI](https://img.shields.io/badge/OpenCode-CLI-111827)](https://opencode.ai)
@@ -10,9 +10,9 @@
 [![Stars](https://img.shields.io/github/stars/YulenJade/opencode-for-antigravity?style=flat&color=f59e0b)](https://github.com/YulenJade/opencode-for-antigravity/stargazers)
 [![Last Commit](https://img.shields.io/github/last-commit/YulenJade/opencode-for-antigravity)](https://github.com/YulenJade/opencode-for-antigravity/commits/main)
 
-An Antigravity plugin that turns Antigravity into a lightweight orchestrator/reviewer delegating coding, refactoring, debugging, and heavy multi-file analysis to your local **OpenCode CLI** (`opencode run`) — featuring a **DeepSeek-first quota-saving ladder**, one-click **auto-delegation toggle**, **live OpenCode session sync**, **in-pane sign-in**, **bilingual Chinese/English UI**, and an **Apple Liquid Glass side-pane console**.
+An Antigravity & standalone Web plugin that orchestrates **OpenCode CLI**, **Claude Code CLI**, **Codex CLI**, and **Third-Party API Relays** (OpenAI / Anthropic / OpenRouter / DeepSeek) — featuring a **DeepSeek-first quota-saving ladder**, **multi-profile relay switching**, **live model & image-model auto-detection**, **concurrent batching**, **cross-desktop MCP sync** (Claude Desktop / Claude Code / Cursor / Windsurf), and an **Apple Liquid Glass console** (`--web` standalone supported).
 
-> 一个用于 Google Antigravity 的全局插件：让 Antigravity 默认担任轻量化总控与审查者，自动把写代码、改文件、重构、修 Bug 与重度代码分析委派给本地 **OpenCode CLI** 执行。自带 **Apple Liquid Glass 质感侧边栏控制台**：一键开关自动调用、动态自选本机模型、实时同步 OpenCode 运行动态与卡住预警、一键唤起登录、中英文切换与用量统计。
+> 通用多引擎 AI 控制台与中转站插件：统一调度 **OpenCode CLI**、**Claude Code CLI**、**Codex CLI** 与**任意第三方 API 中转站**（OpenAI / Anthropic / OpenRouter / DeepSeek）。支持多配置方案切换、实时拉取并自动识别对话/生图模型、余额查询、并发批处理、一键同步 MCP 到外部桌面端（Claude Desktop / Claude Code / Cursor / Windsurf），并支持 `--web` 独立浏览器控制台。
 
 <p align="center">
   <img src="docs/demo.gif" alt="OpenCode for Antigravity Demo" width="760" />

@@ -2,19 +2,19 @@
   "command": "node",
   "args": ["main.mjs"],
   "restart_policy": "on-failure",
-  "display_name": "OpenCode 控制台",
-  "description": "Control OpenCode auto-delegation, monitor live OpenCode sessions, and inspect usage statistics in Antigravity.",
+  "display_name": "OpenCode+ 控制台",
+  "description": "OpenCode Universal: control OpenCode, Claude Code, Codex CLI, and third-party API relays with live session monitoring and usage analytics.",
   "has_web_ui": true,
   "agent_permissions": {
     "allows_user_interactions": false
   },
   "ui_config": {
-    "display_name": "OpenCode 控制台",
+    "display_name": "OpenCode+ 控制台",
     "views": [
       {
         "path": "/",
         "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
-        "title": "OpenCode 控制台"
+        "title": "OpenCode+ 控制台"
       }
     ]
   }

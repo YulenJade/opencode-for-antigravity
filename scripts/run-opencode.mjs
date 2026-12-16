@@ -15,6 +15,8 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = resolve(__dirname, '..');
 const STATE_PATH = join(PLUGIN_ROOT, '.state.json');
+const CHEAPAI_ENV_PATH = join(PLUGIN_ROOT, 'cheapai', '.env');
+const CHEAPAI_SETTINGS_PATH = join(PLUGIN_ROOT, 'cheapai', 'settings.json');
 const AGY_AGENT_PATH = join(homedir(), '.config', 'opencode', 'agents', 'agy-worker.md');
 const AGY_CONFIG_PATH = join(homedir(), '.config', 'opencode', 'opencode.agy.json');
 
@@ -32,27 +34,87 @@ const STRATEGY_LADDERS = {
   'deepseek-pro': ['opencode-go/deepseek-v4-pro'],
 };
 
-function findOpenCodeBin() {
+function findCliBin(name, extra = []) {
   const home = homedir();
   const isWin = platform() === 'win32';
+  const ext = isWin ? '.exe' : '';
   const localAppData = process.env.LOCALAPPDATA || join(home, 'AppData', 'Local');
-  const candidates = isWin
-    ? [
-        join(home, '.opencode', 'bin', 'opencode.exe'),
-        join(localAppData, 'Programs', 'opencode', 'opencode.exe'),
-        join(localAppData, 'opencode', 'opencode.exe'),
-        join(home, 'scoop', 'shims', 'opencode.exe'),
-      ]
-    : [
-        '/opt/homebrew/bin/opencode',
-        '/usr/local/bin/opencode',
-        join(home, '.opencode', 'bin', 'opencode'),
-        join(home, '.local', 'bin', 'opencode'),
-      ];
+  const candidates = [
+    ...extra,
+    ...(isWin
+      ? [
+          join(home, `.${name}`, 'bin', `${name}${ext}`),
+          join(localAppData, 'Programs', name, `${name}${ext}`),
+          join(localAppData, name, `${name}${ext}`),
+          join(home, 'scoop', 'shims', `${name}${ext}`),
+          join(home, 'AppData', 'Roaming', 'npm', `${name}.cmd`),
+        ]
+      : [
+          `/opt/homebrew/bin/${name}`,
+          `/usr/local/bin/${name}`,
+          join(home, `.${name}`, 'bin', name),
+          join(home, '.local', 'bin', name),
+          join(home, '.npm-global', 'bin', name),
+        ]),
+  ];
   for (const p of candidates) {
     if (existsSync(p)) return p;
   }
-  return 'opencode';
+  return '';
+}
+
+function findOpenCodeBin() {
+  return findCliBin('opencode') || 'opencode';
+}
+
+function readCheapAiEnv() {
+  const out = { baseUrl: 'https://cheapai.info/v1', apiKey: '', cnApiKey: '', apiFormat: 'openai' };
+  if (!existsSync(CHEAPAI_ENV_PATH)) return out;
+  try {
+    for (const line of readFileSync(CHEAPAI_ENV_PATH, 'utf8').split(/\r?\n/)) {
+      const t = line.trim();
+      if (!t || t.startsWith('#')) continue;
+      const eq = t.indexOf('=');
+      if (eq <= 0) continue;
+      const k = t.slice(0, eq).trim();
+      let v = t.slice(eq + 1).trim();
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) v = v.slice(1, -1);
+      if (k === 'CHEAPAI_BASE_URL' && v) out.baseUrl = v.replace(/\/+$/, '');
+      if (k === 'CHEAPAI_API_KEY') out.apiKey = v;
+      if (k === 'CHEAPAI_CN_API_KEY') out.cnApiKey = v;
+      if (k === 'CHEAPAI_API_FORMAT' && v) out.apiFormat = v === 'anthropic' ? 'anthropic' : 'openai';
+    }
+  } catch {}
+  return out;
+}
+
+function readCheapAiSettings() {
+  try {
+    if (existsSync(CHEAPAI_SETTINGS_PATH)) return JSON.parse(readFileSync(CHEAPAI_SETTINGS_PATH, 'utf8'));
+  } catch {}
+  return {};
+}
+
+function detectBackends() {
+  const opencode = findCliBin('opencode');
+  const claude = findCliBin('claude');
+  const codex = findCliBin('codex');
+  const env = readCheapAiEnv();
+  return {
+    opencode: opencode || null,
+    claude: claude || null,
+    codex: codex || null,
+    api: Boolean(env.apiKey || env.cnApiKey),
+  };
+}
+
+function resolveBackend(requested, detected) {
+  const req = ['auto', 'opencode', 'claude', 'codex', 'api'].includes(requested) ? requested : 'auto';
+  if (req !== 'auto') return req;
+  if (detected.opencode) return 'opencode';
+  if (detected.claude) return 'claude';
+  if (detected.codex) return 'codex';
+  return 'api';
 }
 
 function findOpenCodeDbFiles() {
@@ -114,6 +176,7 @@ function buildLadder(explicitModel, noFallback) {
 
 function parseArgs(argv) {
   const opts = {
+    backend: '',
     model: '',
     title: '',
     worktree: '',
@@ -133,7 +196,9 @@ function parseArgs(argv) {
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if ((a === '-m' || a === '--model') && argv[i + 1]) {
+    if ((a === '-b' || a === '--backend') && argv[i + 1]) {
+      opts.backend = argv[++i].trim().toLowerCase();
+    } else if ((a === '-m' || a === '--model') && argv[i + 1]) {
       opts.model = argv[++i];
     } else if (a === '--title' && argv[i + 1]) {
       opts.title = argv[++i];
@@ -375,14 +440,214 @@ function runAttempt(bin, model, opts) {
   });
 }
 
+function buildChildEnvWithRelay(backend, state) {
+  const childEnv = { ...process.env };
+  if (backend === 'opencode' && existsSync(AGY_CONFIG_PATH) && !childEnv.OPENCODE_CONFIG) {
+    childEnv.OPENCODE_CONFIG = AGY_CONFIG_PATH;
+  }
+  if (state?.relayInjectCli) {
+    const env = readCheapAiEnv();
+    const key = env.apiKey || env.cnApiKey;
+    if (key) {
+      if (backend === 'claude') {
+        childEnv.ANTHROPIC_BASE_URL = env.baseUrl.replace(/\/v1$/i, '');
+        childEnv.ANTHROPIC_AUTH_TOKEN = key;
+        childEnv.ANTHROPIC_API_KEY = key;
+      } else if (backend === 'codex') {
+        childEnv.OPENAI_BASE_URL = env.baseUrl;
+        childEnv.OPENAI_API_KEY = key;
+      }
+    }
+  }
+  return childEnv;
+}
+
+function runGenericCliAttempt(backend, bin, model, opts, state) {
+  return new Promise((resolveAttempt) => {
+    const prompt = buildPrompt(opts);
+    const jsonMode = !opts.raw;
+    let args = [];
+    if (backend === 'claude') {
+      args = ['-p'];
+      if (jsonMode) args.push('--output-format', 'stream-json', '--verbose');
+      args.push('--permission-mode', 'bypassPermissions');
+      if (model && !model.includes('/')) args.push('--model', model);
+      if (opts.session) args.push('--resume', opts.session);
+      args.push(prompt);
+    } else if (backend === 'codex') {
+      args = ['exec', '--full-auto'];
+      if (jsonMode) args.push('--json');
+      if (model && !model.includes('/')) args.push('--model', model);
+      args.push(prompt);
+    }
+
+    const child = spawn(bin, args, {
+      cwd: process.cwd(),
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: buildChildEnvWithRelay(backend, state),
+    });
+
+    const logLine = (s) => process.stderr.write(`${s}\n`);
+    const startTs = Date.now();
+    let lastActivityTs = startTs;
+    let outBuf = '';
+    let errBuf = '';
+    let jsonBuf = '';
+    let textOut = '';
+    let sessionId = '';
+    let killedReason = '';
+
+    const terminate = () => {
+      try { child.kill('SIGTERM'); } catch {}
+      setTimeout(() => { try { if (!child.killed) child.kill('SIGKILL'); } catch {} }, 2000).unref();
+    };
+
+    const handleJsonLine = (line) => {
+      const trimmed = line.trim();
+      if (!trimmed) return;
+      let evt;
+      try {
+        evt = JSON.parse(trimmed);
+      } catch {
+        outBuf += `${trimmed}\n`;
+        return;
+      }
+      const sid = evt.session_id || evt.sessionID || evt.thread_id;
+      if (sid && !sessionId) {
+        sessionId = sid;
+        logLine(`[${backend}-watchdog] session: ${sessionId}`);
+      }
+      if (evt.type === 'assistant' && Array.isArray(evt.message?.content)) {
+        for (const blk of evt.message.content) {
+          if (blk?.type === 'text' && blk.text) textOut += blk.text;
+          if (blk?.type === 'tool_use' && blk.name) logLine(`[tool] ${blk.name}`);
+        }
+      } else if (evt.type === 'result' && typeof evt.result === 'string' && !textOut) {
+        textOut = evt.result;
+      } else if (evt.type === 'item.completed' && evt.item?.text) {
+        textOut += evt.item.text;
+      } else if (typeof evt.text === 'string' && !textOut) {
+        textOut += evt.text;
+      } else if (evt.type === 'error' || evt.is_error) {
+        const msg = evt.error?.message || evt.result || evt.message || JSON.stringify(evt);
+        errBuf += `[error] ${msg}\n`;
+        if (!killedReason && RATE_LIMIT_RE.test(msg)) {
+          killedReason = 'rate_limit_or_provider_error';
+          terminate();
+        }
+      }
+    };
+
+    child.stdout.on('data', (c) => {
+      const s = c.toString('utf-8');
+      lastActivityTs = Date.now();
+      if (jsonMode) {
+        jsonBuf += s;
+        let idx;
+        while ((idx = jsonBuf.indexOf('\n')) !== -1) {
+          handleJsonLine(jsonBuf.slice(0, idx));
+          jsonBuf = jsonBuf.slice(idx + 1);
+        }
+      } else {
+        outBuf += s;
+      }
+    });
+    child.stderr.on('data', (c) => {
+      const s = c.toString('utf-8');
+      lastActivityTs = Date.now();
+      errBuf += s;
+      if (!killedReason && RATE_LIMIT_RE.test(s)) {
+        killedReason = 'rate_limit_or_provider_error';
+        terminate();
+      }
+    });
+
+    const timer = setInterval(() => {
+      const now = Date.now();
+      if (!killedReason && now - lastActivityTs >= opts.stallSec * 1000) {
+        killedReason = `stalled_${opts.stallSec}s`;
+        terminate();
+      } else if (!killedReason && now - startTs >= opts.maxSec * 1000) {
+        killedReason = `timeout_${opts.maxSec}s`;
+        terminate();
+      }
+    }, 3000);
+    timer.unref();
+
+    child.on('error', (err) => {
+      clearInterval(timer);
+      resolveAttempt({ ok: false, code: 1, reason: err.message, stdout: outBuf, stderr: errBuf });
+    });
+
+    child.on('close', (code) => {
+      clearInterval(timer);
+      if (jsonMode && jsonBuf.trim()) handleJsonLine(jsonBuf);
+      resolveAttempt({
+        ok: !killedReason && code === 0,
+        code: code ?? 1,
+        reason: killedReason || (code === 0 ? 'ok' : `exit_${code}`),
+        stdout: jsonMode ? (textOut || outBuf) : outBuf,
+        stderr: errBuf,
+      });
+    });
+  });
+}
+
+async function runApiAttempt(explicitModel, opts) {
+  const env = readCheapAiEnv();
+  const settings = readCheapAiSettings();
+  const model = (explicitModel && !explicitModel.includes('/'))
+    ? explicitModel
+    : (settings.preferredModel && settings.preferredModel !== 'auto' ? settings.preferredModel : 'deepseek-v4.1-flash');
+  const isCn = /^(deepseek-|glm-|mimo-|minimax-|qwen)/i.test(model);
+  const apiKey = (isCn && env.cnApiKey) ? env.cnApiKey : (env.apiKey || env.cnApiKey);
+  if (!apiKey) {
+    return { ok: false, code: 1, reason: 'missing_api_key', stdout: '', stderr: '未配置第三方 API Key\n' };
+  }
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), opts.maxSec * 1000);
+  try {
+    const prompt = buildPrompt(opts);
+    const isAnthropic = env.apiFormat === 'anthropic';
+    const url = isAnthropic ? `${env.baseUrl}/messages` : `${env.baseUrl}/chat/completions`;
+    const headers = isAnthropic
+      ? { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json' }
+      : { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' };
+    const body = isAnthropic
+      ? { model, max_tokens: 4096, messages: [{ role: 'user', content: prompt }] }
+      : { model, messages: [{ role: 'user', content: prompt }] };
+    const res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal });
+    const data = await res.json();
+    if (!res.ok) {
+      return { ok: false, code: 1, reason: `http_${res.status}`, stdout: '', stderr: `${data?.error?.message || res.statusText}\n` };
+    }
+    const text = isAnthropic
+      ? (data?.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('')
+      : (data?.choices?.[0]?.message?.content || '');
+    return { ok: true, code: 0, reason: 'ok', stdout: text.endsWith('\n') ? text : `${text}\n`, stderr: '' };
+  } catch (err) {
+    return { ok: false, code: 1, reason: err?.message || 'api_error', stdout: '', stderr: `${err?.message || err}\n` };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function main() {
   const opts = parseArgs(process.argv.slice(2));
+  const state = readState();
+  const detectedBackends = detectBackends();
+  const requestedBackend = opts.backend || state.backend || 'auto';
+  const backend = resolveBackend(requestedBackend, detectedBackends);
   const ladder = buildLadder(opts.model, opts.noFallback);
 
   if (opts.dryRun) {
     console.log(
       JSON.stringify({
         ok: true,
+        backend: requestedBackend,
+        resolvedBackend: backend,
+        detectedBackends,
+        relayInjectCli: Boolean(state.relayInjectCli),
         ladder,
         agent: opts.agent,
         session: opts.session,
@@ -399,11 +664,28 @@ async function main() {
   }
 
   if (!opts.prompt) {
-    console.error('Usage: run-opencode.mjs [--title "..."] [--stall-sec 90] "<prompt>"');
+    console.error('Usage: run-opencode.mjs [--backend auto|opencode|claude|codex|api] [--title "..."] [--stall-sec 150] "<prompt>"');
     process.exit(2);
   }
 
-  const bin = findOpenCodeBin();
+  if (backend === 'api') {
+    const res = await runApiAttempt(opts.model, opts);
+    if (res.stdout) process.stdout.write(res.stdout);
+    if (res.stderr) process.stderr.write(res.stderr);
+    console.error(`[api-watchdog] Completed via direct Third-Party API (${res.reason}).`);
+    process.exit(res.ok ? 0 : (res.code || 1));
+  }
+
+  if (backend === 'claude' || backend === 'codex') {
+    const bin = detectedBackends[backend] || backend;
+    const res = await runGenericCliAttempt(backend, bin, opts.model, opts, state);
+    if (res.stdout) process.stdout.write(res.stdout);
+    if (res.stderr) process.stderr.write(res.stderr);
+    console.error(`[${backend}-watchdog] Completed (${res.reason}).`);
+    process.exit(res.ok ? 0 : (res.code || 1));
+  }
+
+  const bin = detectedBackends.opencode || findOpenCodeBin();
   for (let i = 0; i < ladder.length; i++) {
     const model = ladder[i];
     if (i > 0) {

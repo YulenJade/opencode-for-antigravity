@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OpenCode Console</title>
+  <title>OpenCode+ Universal Console</title>
   <script src="/preload.js"></script>
   <style>
     /* Pure Optical Glass Tokens (Zero AI-Slop Gradients / Zero Neon Orbs) */
@@ -1181,7 +1181,7 @@
           <img class="logo-img" src="/logo.png" alt="OpenCode" onerror="this.style.display='none'" />
           <span id="statusDot" class="status-dot"></span>
         </div>
-        <h1 data-i18n="appTitle">OpenCode 控制台</h1>
+        <h1 data-i18n="appTitle">OpenCode+ 控制台</h1>
       </div>
       <div class="topbar-actions">
         <button id="langBtn" class="pill-btn" data-tip-key="langBtn">EN</button>
@@ -1217,6 +1217,19 @@
 
       <div class="cell">
         <div id="strategyWrap" class="strategy-wrap">
+          <div class="mini-label">
+            <span>执行引擎 / CLI 后端</span>
+            <span id="backendPills" class="tabular" style="font-size:10.5px;color:var(--label-2);"></span>
+          </div>
+          <div id="backendSeg" class="segmented" role="tablist" style="margin-bottom:10px;">
+            <span class="seg-thumb"></span>
+            <button data-backend="auto" class="active">自动</button>
+            <button data-backend="opencode">OpenCode</button>
+            <button data-backend="claude">Claude</button>
+            <button data-backend="codex">Codex</button>
+            <button data-backend="api">纯 API</button>
+          </div>
+
           <div class="mini-label">
             <span data-i18n="scopeTitle">委派范围</span>
           </div>
@@ -1354,6 +1367,30 @@
             <input id="cheapaiImgToggle" type="checkbox" />
             <span class="switch-track"><span class="switch-thumb"></span></span>
           </label>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="row-between">
+          <div>
+            <div class="cell-title">透传中转站给 Claude / Codex CLI</div>
+            <div class="cell-sub">开启后，Claude Code 与 Codex 执行时自动使用上方第三方 API 与 Key</div>
+          </div>
+          <label class="switch" aria-label="Relay Inject CLI Toggle">
+            <input id="relayInjectToggle" type="checkbox" />
+            <span class="switch-track"><span class="switch-thumb"></span></span>
+          </label>
+        </div>
+      </div>
+      <div class="cell">
+        <div class="row-between" style="gap:8px;flex-wrap:wrap;">
+          <div style="min-width:0;flex:1;">
+            <div class="cell-title">同步 MCP 到其他桌面端</div>
+            <div id="externalMcpStatus" class="cell-sub">Claude Code · Claude Desktop · Cursor · Windsurf</div>
+          </div>
+          <button id="syncExternalMcpBtn" class="pill-btn">一键同步</button>
+        </div>
+        <div class="cell-sub" style="margin-top:6px;word-break:break-all;font-size:10.5px;">
+          独立网页版启动：<code>node ~/.gemini/config/plugins/opencode/sidecars/opencode_usage/main.mjs --web</code>
         </div>
       </div>
     </section>
@@ -1514,7 +1551,7 @@
   <script>
     const I18N = {
       zh: {
-        appTitle: 'OpenCode 控制台',
+        appTitle: 'OpenCode+ 控制台',
         secControl: '自动调度',
         autoTitle: '自动调用 OpenCode',
         autoOnCode: '已开启：仅写代码与改文件自动委派给 OpenCode',
@@ -1619,7 +1656,7 @@
         tierGroup: { free: '免费模型 (Free)', go: 'OpenCode Go', api: '自有 API' },
       },
       en: {
-        appTitle: 'OpenCode Console',
+        appTitle: 'OpenCode+ Console',
         secControl: 'Auto Delegation',
         autoTitle: 'Auto-Delegate to OpenCode',
         autoOnCode: 'Active: coding & file edits route to OpenCode',
@@ -2034,6 +2071,18 @@
         ? (onSubMap[state.scope] || dict.autoOnSub)
         : dict.autoOffSub;
       $('strategyWrap').classList.toggle('dimmed', !state.autoDelegate);
+
+      document.querySelectorAll('#backendSeg button').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.backend === (state.backend || 'auto'));
+      });
+      syncSegThumb($('backendSeg'));
+      const bp = $('backendPills');
+      if (bp && state.detectedBackends) {
+        const d = state.detectedBackends;
+        bp.textContent = `OC:${d.opencode ? '✓' : '✗'} · CC:${d.claude ? '✓' : '✗'} · Codex:${d.codex ? '✓' : '✗'}`;
+      }
+      const rt = $('relayInjectToggle');
+      if (rt) rt.checked = Boolean(state.relayInjectCli);
 
       document.querySelectorAll('#scopeSeg button').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.scope === state.scope);
@@ -2589,6 +2638,9 @@
           state.autoDelegate = Boolean(data.autoDelegate);
           state.scope = data.scope || 'standard';
           state.strategy = data.strategy || 'deepseek-free';
+          state.backend = data.backend || 'auto';
+          state.relayInjectCli = Boolean(data.relayInjectCli);
+          if (data.detectedBackends) state.detectedBackends = data.detectedBackends;
           state.customModel = data.customModel || '';
           state.lang = data.lang === 'en' ? 'en' : 'zh';
           state.strategies = {};
@@ -2756,6 +2808,15 @@
 
     attachLiquidSwitch($('autoToggle').closest('.switch'), $('autoToggle'), (enabled) => {
       updateSettings({ autoDelegate: enabled }, enabled ? t().toastAutoOn : t().toastAutoOff);
+    });
+
+    attachLiquidSegmented($('backendSeg'), (btn) => {
+      if (!btn?.dataset.backend || btn.dataset.backend === state.backend) return;
+      updateSettings({ backend: btn.dataset.backend }, `执行引擎: ${btn.textContent}`);
+    });
+
+    $('relayInjectToggle')?.addEventListener('change', (e) => {
+      updateSettings({ relayInjectCli: e.target.checked }, e.target.checked ? '已开启中转站透传给 Claude/Codex' : '已关闭中转站透传');
     });
 
     attachLiquidSegmented($('scopeSeg'), (btn) => {
@@ -3176,11 +3237,40 @@
       }
     }
 
+    async function loadExternalMcpStatus() {
+      try {
+        const res = await apiFetch('/api/clients/mcp-status');
+        const el = $('externalMcpStatus');
+        if (res?.ok && Array.isArray(res.clients) && el) {
+          el.textContent = res.clients.map((c) => `${c.name}: ${c.synced ? '已同步✓' : (c.exists ? '未同步' : '未安装')}`).join(' · ');
+        }
+      } catch {}
+    }
+
+    $('syncExternalMcpBtn')?.addEventListener('click', async () => {
+      const btn = $('syncExternalMcpBtn');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await apiFetch('/api/clients/mcp-sync', { method: 'POST', body: '{}' });
+        if (!res?.ok) throw new Error(res?.error || '同步失败');
+        const el = $('externalMcpStatus');
+        if (el && Array.isArray(res.clients)) {
+          el.textContent = res.clients.map((c) => `${c.name}: ${c.synced ? '已同步✓' : '未同步'}`).join(' · ');
+        }
+        showToast('已将第三方 API MCP 同步到外部桌面端');
+      } catch (err) {
+        showToast(t().toastFail(err?.message || '同步失败'));
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
     async function loadCheapAi() {
       try {
         const res = await apiFetch('/api/cheapai');
         if (res?.ok) renderCheapAi(res);
       } catch {}
+      loadExternalMcpStatus();
     }
 
     function renderCheapAi(data) {

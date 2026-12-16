@@ -1,9 +1,9 @@
 {
   "name": "opencode",
-  "displayName": "OpenCode",
-  "version": "1.8.0",
+  "displayName": "OpenCode+",
+  "version": "1.9.0",
   "logo": "assets/logo.png",
-  "description": "Control local OpenCode auto-delegation, monitor live OpenCode sessions, inspect usage statistics, and run third-party API reviews, concurrent batching, and image generation.",
+  "description": "OpenCode Universal: orchestrate OpenCode, Claude Code, Codex CLI, and third-party API relays with a live Antigravity & standalone Web console, multi-profile switching, concurrent batching, and cross-desktop MCP sync.",
   "suggestedPrompts": [
     "查看当前 OpenCode 用量统计",
     "用 OpenCode 免费模型帮我分析当前项目结构",
