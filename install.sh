@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="https://github.com/YulenJade/opencode-for-antigravity.git"
+REPO_URL="https://github.com/mz-draft/opencode-for-antigravity.git"
 PLUGIN_DIR="${HOME}/.gemini/config/plugins/opencode"
 
 echo "==> OpenCode for Antigravity Installer"

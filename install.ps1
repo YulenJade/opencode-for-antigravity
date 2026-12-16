@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$RepoUrl = "https://github.com/YulenJade/opencode-for-antigravity.git"
+$RepoUrl = "https://github.com/mz-draft/opencode-for-antigravity.git"
 $PluginDir = Join-Path $env:USERPROFILE ".gemini\config\plugins\opencode"
 
 Write-Host "==> OpenCode for Antigravity Installer (Windows)" -ForegroundColor Cyan

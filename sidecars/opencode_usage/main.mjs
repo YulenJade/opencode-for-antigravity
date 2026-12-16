@@ -33,9 +33,9 @@ const STATS_CACHE_TTL_MS = 10_000;
 const MODELS_CACHE_TTL_MS = 60_000;
 const VERSION_CACHE_TTL_MS = 60_000;
 const STALL_THRESHOLD_MS = 90_000;
-const REPO_URL = 'https://github.com/YulenJade/opencode-for-antigravity';
+const REPO_URL = 'https://github.com/mz-draft/opencode-for-antigravity';
 const REMOTE_MANIFEST_URL =
-  'https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/plugin.json';
+  'https://raw.githubusercontent.com/mz-draft/opencode-for-antigravity/main/plugin.json';
 
 const statsCache = new Map();
 let modelsCache = { ts: 0, data: null };

@@ -1,14 +1,14 @@
 # OpenCode+ (OpenCode Universal)
 
-[![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/YulenJade/opencode-for-antigravity)
-[![Version](https://img.shields.io/badge/version-v1.9.0-blue)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/plugin.json)
-[![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](https://github.com/YulenJade/opencode-for-antigravity)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/LICENSE)
+[![Antigravity](https://img.shields.io/badge/Antigravity-Plugin-4285F4?logo=google&logoColor=white)](https://github.com/mz-draft/opencode-for-antigravity)
+[![Version](https://img.shields.io/badge/version-v1.9.0-blue)](https://github.com/mz-draft/opencode-for-antigravity/blob/main/plugin.json)
+[![Platforms](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)](https://github.com/mz-draft/opencode-for-antigravity)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/mz-draft/opencode-for-antigravity/blob/main/LICENSE)
 [![OpenCode CLI](https://img.shields.io/badge/OpenCode-CLI-111827)](https://opencode.ai)
-[![Model](https://img.shields.io/badge/Strategy-DeepSeek--First-10B981)](https://github.com/YulenJade/opencode-for-antigravity/blob/main/skills/opencode-worker/SKILL.md)
+[![Model](https://img.shields.io/badge/Strategy-DeepSeek--First-10B981)](https://github.com/mz-draft/opencode-for-antigravity/blob/main/skills/opencode-worker/SKILL.md)
 [![Node](https://img.shields.io/badge/node-18%2B-brightgreen?logo=node.js&logoColor=white)](https://nodejs.org)
-[![Stars](https://img.shields.io/github/stars/YulenJade/opencode-for-antigravity?style=flat&color=f59e0b)](https://github.com/YulenJade/opencode-for-antigravity/stargazers)
-[![Last Commit](https://img.shields.io/github/last-commit/YulenJade/opencode-for-antigravity)](https://github.com/YulenJade/opencode-for-antigravity/commits/main)
+[![Stars](https://img.shields.io/github/stars/mz-draft/opencode-for-antigravity?style=flat&color=f59e0b)](https://github.com/mz-draft/opencode-for-antigravity/stargazers)
+[![Last Commit](https://img.shields.io/github/last-commit/mz-draft/opencode-for-antigravity)](https://github.com/mz-draft/opencode-for-antigravity/commits/main)
 
 An Antigravity & standalone Web plugin that orchestrates **OpenCode CLI**, **Claude Code CLI**, **Codex CLI**, and **Third-Party API Relays** (OpenAI / Anthropic / OpenRouter / DeepSeek) — featuring a **DeepSeek-first quota-saving ladder**, **multi-profile relay switching**, **live model & image-model auto-detection**, **concurrent batching**, **cross-desktop MCP sync** (Claude Desktop / Claude Code / Cursor / Windsurf), and an **Apple Liquid Glass console** (`--web` standalone supported).
 
@@ -86,18 +86,18 @@ flowchart LR
 
 **macOS / Linux:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/mz-draft/opencode-for-antigravity/main/install.sh | bash
 ```
 
 **Windows (PowerShell):**
 ```powershell
-irm https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/mz-draft/opencode-for-antigravity/main/install.ps1 | iex
 ```
 
 ### Manual Clone / 手动克隆
 
 ```bash
-git clone https://github.com/YulenJade/opencode-for-antigravity.git ~/.gemini/config/plugins/opencode
+git clone https://github.com/mz-draft/opencode-for-antigravity.git ~/.gemini/config/plugins/opencode
 ```
 
 ### Allow `opencode` in Terminal Permissions / 放行终端命令权限
@@ -182,7 +182,7 @@ cd ~/.gemini/config/plugins/opencode && git pull
 
 ## Links & Disclaimer / 链接与说明
 
-- **Documentation Site / 项目官网**: https://yulenjade.github.io/opencode-for-antigravity/
+- **Documentation Site / 项目官网**: https://mz-draft.github.io/opencode-for-antigravity/
 - Unofficial community plugin for integrating [OpenCode](https://opencode.ai) with Google Antigravity.
 - The OpenCode icon in `assets/logo.png` belongs to the OpenCode project.
 - `opencode stats --json` reports local token, step, and cost statistics; cloud rolling quota percentages (e.g., OpenCode Go 5-hour / weekly limits) can be viewed via the **Go ↗** button in the top bar.

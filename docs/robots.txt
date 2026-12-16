@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://yulenjade.github.io/opencode-for-antigravity/sitemap.xml
+Sitemap: https://mz-draft.github.io/opencode-for-antigravity/sitemap.xml

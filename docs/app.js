@@ -484,7 +484,7 @@
         'title=' + encodeURIComponent(title),
         'body=' + encodeURIComponent(bodyLines.join('\n'))
       ].join('&');
-      var url = 'https://github.com/YulenJade/opencode-for-antigravity/issues/new?' + params;
+      var url = 'https://github.com/mz-draft/opencode-for-antigravity/issues/new?' + params;
       window.open(url, '_blank', 'noopener,noreferrer');
     });
   }
