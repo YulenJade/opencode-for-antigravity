@@ -130,7 +130,9 @@ opencode/
 ├── mcp_config.json                    # Antigravity MCP registration for third-party API tools
 ├── skills/
 │   ├── opencode-worker/SKILL.md       # Delegation workflow, model ladder & worktree parallelism
-│   └── cheapai-relay/SKILL.md         # Cross-model review, concurrent batching & image generation workflow
+│   ├── cheapai-relay/SKILL.md         # Cross-model review, concurrent batching & image generation workflow
+│   └── poteto-agentic-playbook/       # Bilingual agentic workflow, reverse interview & high-trust engineering skill
+│       └── SKILL.md
 └── sidecars/
     └── opencode_usage/
         ├── sidecar.json               # Side-pane UI registration
