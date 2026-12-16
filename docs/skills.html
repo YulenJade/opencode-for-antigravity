@@ -8,7 +8,7 @@
   <meta name="author" content="YulenJade" />
   <link rel="canonical" href="https://yulenjade.github.io/opencode-for-antigravity/skills.html" />
   <link rel="icon" type="image/png" href="./logo.png" />
-  <link rel="stylesheet" href="./styles.css?v=1.7.5" />
+  <link rel="stylesheet" href="./styles.css?v=1.8.1" />
   <style>
     .skills-hero { padding: 92px 0 42px; }
     .skills-hero .hero-copy { max-width: 780px; }
@@ -112,10 +112,37 @@
           </div>
 
           <div class="code-box">
-            <code translate="no">git clone https://github.com/YulenJade/poteto-agentic-playbook.git &amp;&amp; cp -R poteto-agentic-playbook/.agents/skills/poteto-agentic-playbook ~/.gemini/config/skills/</code>
-            <button class="copy-btn" type="button" data-copy="git clone https://github.com/YulenJade/poteto-agentic-playbook.git && cp -R poteto-agentic-playbook/.agents/skills/poteto-agentic-playbook ~/.gemini/config/skills/" data-i18n="copy">Copy</button>
+            <code id="cmdPlaybook" translate="no">git clone https://github.com/YulenJade/poteto-agentic-playbook.git &amp;&amp; cp -R poteto-agentic-playbook/.agents/skills/poteto-agentic-playbook ~/.gemini/config/skills/</code>
+            <button class="copy-btn" type="button" data-copy="cmdPlaybook" data-i18n="install.copy">Copy</button>
           </div>
         </article>
+      </div>
+    </section>
+
+    <section id="skills-install" class="section">
+      <div class="container">
+        <header class="sec-head">
+          <h2 data-i18n="skills.install.title">Install Commands</h2>
+          <p data-i18n="skills.install.subtitle">Install poteto-agentic-playbook standalone (user-level or project-level), or install the full OpenCode plugin with all bundled skills.</p>
+        </header>
+        <div class="glass install-card">
+          <div class="cmd-row">
+            <span class="cmd-os" data-i18n="skills.install.user">User-level (~/.gemini/config/skills/)</span>
+            <code id="cmdSkillUser" translate="no">git clone https://github.com/YulenJade/poteto-agentic-playbook.git &amp;&amp; mkdir -p ~/.gemini/config/skills &amp;&amp; cp -R poteto-agentic-playbook/.agents/skills/poteto-agentic-playbook ~/.gemini/config/skills/</code>
+            <button class="copy-btn" type="button" data-copy="cmdSkillUser" data-i18n="install.copy">Copy</button>
+          </div>
+          <div class="cmd-row">
+            <span class="cmd-os" data-i18n="skills.install.proj">Project-level (.agents/skills/)</span>
+            <code id="cmdSkillProj" translate="no">git clone https://github.com/YulenJade/poteto-agentic-playbook.git &amp;&amp; mkdir -p .agents/skills &amp;&amp; cp -R poteto-agentic-playbook/.agents/skills/poteto-agentic-playbook .agents/skills/</code>
+            <button class="copy-btn" type="button" data-copy="cmdSkillProj" data-i18n="install.copy">Copy</button>
+          </div>
+          <div class="cmd-row">
+            <span class="cmd-os" data-i18n="skills.install.plugin">Full Plugin (macOS / Linux)</span>
+            <code id="cmdPluginAll" translate="no">curl -fsSL https://raw.githubusercontent.com/YulenJade/opencode-for-antigravity/main/install.sh | bash</code>
+            <button class="copy-btn" type="button" data-copy="cmdPluginAll" data-i18n="install.copy">Copy</button>
+          </div>
+        </div>
+        <p class="hero-note" style="margin-top: 14px;" data-i18n="skills.install.trigger">Manual trigger in Antigravity: type /poteto-agentic-playbook followed by your task.</p>
       </div>
     </section>
 
@@ -169,6 +196,6 @@
     </div>
   </footer>
 
-  <script src="./app.js?v=1.7.5" defer></script>
+  <script src="./app.js?v=1.8.1" defer></script>
 </body>
 </html>
